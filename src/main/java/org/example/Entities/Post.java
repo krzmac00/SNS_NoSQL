@@ -1,6 +1,5 @@
 package org.example.Entities;
 
-import org.bson.Document;
 import org.bson.types.ObjectId;
 
 import java.util.ArrayList;
@@ -81,44 +80,5 @@ public class Post {
 
     public void removeComment(ObjectId commentId) {
         this.comments.removeIf(c -> c.getId().equals(commentId));
-    }
-
-    public Document toDocument() {
-        Document doc = new Document();
-        if (id != null) {
-            doc.append("_id", id);
-        }
-        List<Document> commentDocs = new ArrayList<>();
-        for (Comment comment : comments) {
-            commentDocs.add(comment.toDocument());
-        }
-        doc.append("content", content)
-           .append("creatorId", creatorId)
-           .append("boardId", boardId)
-           .append("version", version)
-           .append("comments", commentDocs);
-        return doc;
-    }
-
-    public static Post fromDocument(Document doc) {
-        if (doc == null) {
-            return null;
-        }
-        Post post = new Post();
-        post.setId(doc.getObjectId("_id"));
-        post.setContent(doc.getString("content"));
-        post.setCreatorId(doc.getObjectId("creatorId"));
-        post.setBoardId(doc.getObjectId("boardId"));
-        post.setVersion(doc.getInteger("version", 0));
-
-        List<Document> commentDocs = doc.getList("comments", Document.class);
-        List<Comment> comments = new ArrayList<>();
-        if (commentDocs != null) {
-            for (Document commentDoc : commentDocs) {
-                comments.add(Comment.fromDocument(commentDoc));
-            }
-        }
-        post.setComments(comments);
-        return post;
     }
 }

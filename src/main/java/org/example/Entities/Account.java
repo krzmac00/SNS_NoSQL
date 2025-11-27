@@ -1,6 +1,5 @@
 package org.example.Entities;
 
-import org.bson.Document;
 import org.bson.types.ObjectId;
 
 import java.util.ArrayList;
@@ -75,38 +74,5 @@ public abstract class Account {
 
     public void removeBoardId(ObjectId boardId) {
         this.boardIds.remove(boardId);
-    }
-
-    public Document toDocument() {
-        Document doc = new Document();
-        if (id != null) {
-            doc.append("_id", id);
-        }
-        doc.append("email", email)
-           .append("password", password)
-           .append("accountType", getAccountType())
-           .append("version", version)
-           .append("boardIds", boardIds);
-        return doc;
-    }
-
-    public static Account fromDocument(Document doc) {
-        if (doc == null) {
-            return null;
-        }
-        String accountType = doc.getString("accountType");
-        Account account;
-        if ("ADMIN".equals(accountType)) {
-            account = new Admin();
-        } else {
-            account = new User();
-        }
-        account.setId(doc.getObjectId("_id"));
-        account.setEmail(doc.getString("email"));
-        account.setPassword(doc.getString("password"));
-        account.setVersion(doc.getInteger("version", 0));
-        List<ObjectId> boardIds = doc.getList("boardIds", ObjectId.class);
-        account.setBoardIds(boardIds != null ? new ArrayList<>(boardIds) : new ArrayList<>());
-        return account;
     }
 }

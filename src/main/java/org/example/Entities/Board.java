@@ -1,6 +1,5 @@
 package org.example.Entities;
 
-import org.bson.Document;
 import org.bson.types.ObjectId;
 
 import java.util.ArrayList;
@@ -63,29 +62,5 @@ public class Board {
 
     public void removeMemberId(ObjectId memberId) {
         this.memberIds.remove(memberId);
-    }
-
-    public Document toDocument() {
-        Document doc = new Document();
-        if (id != null) {
-            doc.append("_id", id);
-        }
-        doc.append("name", name)
-           .append("version", version)
-           .append("memberIds", memberIds);
-        return doc;
-    }
-
-    public static Board fromDocument(Document doc) {
-        if (doc == null) {
-            return null;
-        }
-        Board board = new Board();
-        board.setId(doc.getObjectId("_id"));
-        board.setName(doc.getString("name"));
-        board.setVersion(doc.getInteger("version", 0));
-        List<ObjectId> memberIds = doc.getList("memberIds", ObjectId.class);
-        board.setMemberIds(memberIds != null ? new ArrayList<>(memberIds) : new ArrayList<>());
-        return board;
     }
 }

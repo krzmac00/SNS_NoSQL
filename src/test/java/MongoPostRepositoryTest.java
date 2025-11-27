@@ -1,0 +1,249 @@
+import org.bson.Document;
+import org.bson.types.ObjectId;
+import org.example.Entities.Board;
+import org.example.Entities.Comment;
+import org.example.Entities.Post;
+import org.example.Entities.User;
+import org.example.Mappers.CommentMapper;
+import org.example.Mappers.PostMapper;
+import org.example.Repositories.MongoAccountRepository;
+import org.example.Repositories.MongoBoardRepository;
+import org.example.Repositories.MongoPostRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
+    private MongoPostRepository postRepository;
+    private MongoAccountRepository accountRepository;
+    private MongoBoardRepository boardRepository;
+    private User testUser;
+    private Board testBoard;
+
+    @BeforeEach
+    void setUpRepository() {
+        postRepository = new MongoPostRepository(database);
+        accountRepository = new MongoAccountRepository(database);
+        boardRepository = new MongoBoardRepository(database);
+
+        // Create test user and board
+        testUser = new User("test@example.com", "password123");
+        accountRepository.create(testUser);
+
+        testBoard = new Board("Test Board");
+        boardRepository.create(testBoard);
+        boardRepository.addMember(testBoard.getId(), testUser.getId());
+    }
+
+    @Test
+    void testCreatePost_Success() {
+        Post post = new Post("Test content", testUser.getId(), testBoard.getId());
+        postRepository.create(post);
+
+        assertNotNull(post.getId());
+        Post retrieved = postRepository.getById(post.getId());
+        assertNotNull(retrieved);
+        assertEquals("Test content", retrieved.getContent());
+    }
+
+    @Test
+    void testGetById_ExistingPost_ReturnsPost() {
+        Post post = new Post("Test content", testUser.getId(), testBoard.getId());
+        postRepository.create(post);
+
+        Post retrieved = postRepository.getById(post.getId());
+        assertNotNull(retrieved);
+        assertEquals(post.getContent(), retrieved.getContent());
+    }
+
+    @Test
+    void testGetByBoardId_ReturnsPostsForBoard() {
+        Post post1 = new Post("Content 1", testUser.getId(), testBoard.getId());
+        Post post2 = new Post("Content 2", testUser.getId(), testBoard.getId());
+        postRepository.create(post1);
+        postRepository.create(post2);
+
+        Board otherBoard = new Board("Other Board");
+        boardRepository.create(otherBoard);
+        Post otherPost = new Post("Other content", testUser.getId(), otherBoard.getId());
+        postRepository.create(otherPost);
+
+        List<Post> boardPosts = postRepository.getByBoardId(testBoard.getId());
+        assertEquals(2, boardPosts.size());
+    }
+
+    @Test
+    void testGetByCreatorId_ReturnsPostsByCreator() {
+        Post post1 = new Post("Content 1", testUser.getId(), testBoard.getId());
+        Post post2 = new Post("Content 2", testUser.getId(), testBoard.getId());
+        postRepository.create(post1);
+        postRepository.create(post2);
+
+        User otherUser = new User("other@example.com", "password123");
+        accountRepository.create(otherUser);
+        Post otherPost = new Post("Other content", otherUser.getId(), testBoard.getId());
+        postRepository.create(otherPost);
+
+        List<Post> userPosts = postRepository.getByCreatorId(testUser.getId());
+        assertEquals(2, userPosts.size());
+    }
+
+    @Test
+    void testGetAll_ReturnsAllPosts() {
+        Post post1 = new Post("Content 1", testUser.getId(), testBoard.getId());
+        Post post2 = new Post("Content 2", testUser.getId(), testBoard.getId());
+        postRepository.create(post1);
+        postRepository.create(post2);
+
+        List<Post> posts = postRepository.getAll();
+        assertEquals(2, posts.size());
+    }
+
+    @Test
+    void testUpdate_Success() {
+        Post post = new Post("Original content", testUser.getId(), testBoard.getId());
+        postRepository.create(post);
+
+        post.setContent("Updated content");
+        boolean updated = postRepository.update(post);
+
+        assertTrue(updated);
+        Post retrieved = postRepository.getById(post.getId());
+        assertEquals("Updated content", retrieved.getContent());
+        assertEquals(1, retrieved.getVersion());
+    }
+
+    @Test
+    void testDelete_Success() {
+        Post post = new Post("Test content", testUser.getId(), testBoard.getId());
+        postRepository.create(post);
+
+        boolean deleted = postRepository.delete(post.getId());
+        assertTrue(deleted);
+
+        Post retrieved = postRepository.getById(post.getId());
+        assertNull(retrieved);
+    }
+
+    @Test
+    void testAddComment_Success() {
+        Post post = new Post("Test content", testUser.getId(), testBoard.getId());
+        postRepository.create(post);
+
+        Comment comment = new Comment("Test comment", testUser.getId());
+        boolean added = postRepository.addComment(post.getId(), comment);
+
+        assertTrue(added);
+        Post retrieved = postRepository.getById(post.getId());
+        assertEquals(1, retrieved.getComments().size());
+        assertEquals("Test comment", retrieved.getComments().get(0).getContent());
+    }
+
+    @Test
+    void testUpdateComment_Success() {
+        Post post = new Post("Test content", testUser.getId(), testBoard.getId());
+        postRepository.create(post);
+
+        Comment comment = new Comment("Original comment", testUser.getId());
+        postRepository.addComment(post.getId(), comment);
+
+        boolean updated = postRepository.updateComment(post.getId(), comment.getId(), "Updated comment");
+        assertTrue(updated);
+
+        Post retrieved = postRepository.getById(post.getId());
+        assertEquals("Updated comment", retrieved.getComments().get(0).getContent());
+    }
+
+    @Test
+    void testDeleteComment_Success() {
+        Post post = new Post("Test content", testUser.getId(), testBoard.getId());
+        postRepository.create(post);
+
+        Comment comment = new Comment("Test comment", testUser.getId());
+        postRepository.addComment(post.getId(), comment);
+
+        boolean deleted = postRepository.deleteComment(post.getId(), comment.getId());
+        assertTrue(deleted);
+
+        Post retrieved = postRepository.getById(post.getId());
+        assertEquals(0, retrieved.getComments().size());
+    }
+
+    @Test
+    void testGetPostWithComments_ReturnsEmbeddedComments() {
+        Post post = new Post("Test content", testUser.getId(), testBoard.getId());
+        postRepository.create(post);
+
+        Comment comment1 = new Comment("Comment 1", testUser.getId());
+        Comment comment2 = new Comment("Comment 2", testUser.getId());
+        postRepository.addComment(post.getId(), comment1);
+        postRepository.addComment(post.getId(), comment2);
+
+        Post retrieved = postRepository.getById(post.getId());
+        assertEquals(2, retrieved.getComments().size());
+    }
+
+    @Test
+    void testPostToDocument_CorrectStructure() {
+        Post post = new Post("Test content", testUser.getId(), testBoard.getId());
+        post.setId(new ObjectId());
+
+        Document doc = PostMapper.toDocument(post);
+
+        assertEquals("Test content", doc.getString("content"));
+        assertEquals(testUser.getId(), doc.getObjectId("creatorId"));
+        assertEquals(testBoard.getId(), doc.getObjectId("boardId"));
+        assertEquals(0, doc.getInteger("version"));
+        assertNotNull(doc.getList("comments", Document.class));
+    }
+
+    @Test
+    void testDocumentToPost_CorrectMapping() {
+        ObjectId postId = new ObjectId();
+        Document doc = new Document()
+                .append("_id", postId)
+                .append("content", "Test content")
+                .append("creatorId", testUser.getId())
+                .append("boardId", testBoard.getId())
+                .append("version", 0)
+                .append("comments", List.of());
+
+        Post post = PostMapper.fromDocument(doc);
+
+        assertEquals(postId, post.getId());
+        assertEquals("Test content", post.getContent());
+        assertEquals(testUser.getId(), post.getCreatorId());
+        assertEquals(testBoard.getId(), post.getBoardId());
+    }
+
+    @Test
+    void testCommentToDocument_CorrectStructure() {
+        Comment comment = new Comment("Test comment", testUser.getId());
+
+        Document doc = CommentMapper.toDocument(comment);
+
+        assertNotNull(doc.getObjectId("_id"));
+        assertEquals("Test comment", doc.getString("content"));
+        assertEquals(testUser.getId(), doc.getObjectId("creatorId"));
+        assertEquals(0, doc.getInteger("version"));
+    }
+
+    @Test
+    void testDocumentToComment_CorrectMapping() {
+        ObjectId commentId = new ObjectId();
+        Document doc = new Document()
+                .append("_id", commentId)
+                .append("content", "Test comment")
+                .append("creatorId", testUser.getId())
+                .append("version", 0);
+
+        Comment comment = CommentMapper.fromDocument(doc);
+
+        assertEquals(commentId, comment.getId());
+        assertEquals("Test comment", comment.getContent());
+        assertEquals(testUser.getId(), comment.getCreatorId());
+    }
+}

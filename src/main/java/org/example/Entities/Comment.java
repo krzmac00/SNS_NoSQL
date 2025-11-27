@@ -1,6 +1,5 @@
 package org.example.Entities;
 
-import org.bson.Document;
 import org.bson.types.ObjectId;
 
 public class Comment {
@@ -51,26 +50,5 @@ public class Comment {
 
     public void setVersion(int version) {
         this.version = version;
-    }
-
-    public Document toDocument() {
-        Document doc = new Document();
-        doc.append("_id", id)
-           .append("content", content)
-           .append("creatorId", creatorId)
-           .append("version", version);
-        return doc;
-    }
-
-    public static Comment fromDocument(Document doc) {
-        if (doc == null) {
-            return null;
-        }
-        Comment comment = new Comment();
-        comment.setId(doc.getObjectId("_id"));
-        comment.setContent(doc.getString("content"));
-        comment.setCreatorId(doc.getObjectId("creatorId"));
-        comment.setVersion(doc.getInteger("version", 0));
-        return comment;
     }
 }
