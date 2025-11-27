@@ -1,108 +1,125 @@
 package org.example.Services;
 
+import org.bson.types.ObjectId;
+import org.example.Entities.Account;
 import org.example.Entities.Comment;
 import org.example.Entities.Post;
-import org.example.Entities.Account;
-import org.example.Entities.Admin;
-import org.example.Repositories.Interfaces.EntityRepository;
+import org.example.Repositories.MongoAccountRepository;
+import org.example.Repositories.MongoPostRepository;
 import org.example.Services.Interfaces.ICommentService;
-import org.hibernate.Session;
-import org.hibernate.Transaction;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import java.util.List;
 import java.util.Optional;
 
 public class CommentService implements ICommentService {
-    private final EntityRepository<Comment> commentRepository;
-    private final EntityRepository<Post> postRepository;
-    private final EntityRepository<Account> accountRepository;
-    private final Session session;
+    private static final Logger logger = LoggerFactory.getLogger(CommentService.class);
+    private final MongoPostRepository postRepository;
+    private final MongoAccountRepository accountRepository;
 
-    public CommentService(EntityRepository<Comment> commentRepository, EntityRepository<Post> postRepository, EntityRepository<Account> accountRepository, Session session) {
-        this.commentRepository = commentRepository;
+    public CommentService(MongoPostRepository postRepository, MongoAccountRepository accountRepository) {
         this.postRepository = postRepository;
         this.accountRepository = accountRepository;
-        this.session = session;
     }
 
     @Override
-    public Optional<Comment> addComment(Long postId, Long accountId, String content) {
-        Transaction transaction = session.beginTransaction();
-
+    public Optional<Comment> addComment(ObjectId postId, ObjectId accountId, String content) {
         try {
             Post post = postRepository.getById(postId);
             Account account = accountRepository.getById(accountId);
 
             if (post == null || account == null) {
-                transaction.rollback();
+                logger.warn("Post or account not found");
                 return Optional.empty();
             }
 
-            Comment comment = new Comment(content, post, account);
-            commentRepository.create(comment);
-            transaction.commit();
-            return Optional.of(comment);
+            Comment comment = new Comment(content, accountId);
+            boolean added = postRepository.addComment(postId, comment);
+
+            if (added) {
+                logger.info("Added comment {} to post {}", comment.getId(), postId);
+                return Optional.of(comment);
+            }
+            return Optional.empty();
         } catch (Exception e) {
-            transaction.rollback();
-            e.printStackTrace();
+            logger.error("Error adding comment: {}", e.getMessage());
             return Optional.empty();
         }
     }
 
     @Override
-    public boolean deleteComment(Long commentId, Long accountId) {
-        Transaction transaction = session.beginTransaction();
-
+    public boolean deleteComment(ObjectId postId, ObjectId commentId, ObjectId accountId) {
         try {
-            Comment comment = commentRepository.getById(commentId);
+            Post post = postRepository.getById(postId);
             Account account = accountRepository.getById(accountId);
 
-            if (comment == null || account == null || (!comment.getCreator().getId().equals(accountId))) {
-                transaction.rollback();
+            if (post == null || account == null) {
+                logger.warn("Post or account not found");
                 return false;
             }
 
-            commentRepository.delete(comment);
-            transaction.commit();
-            return true;
+            // Find the comment and verify ownership
+            Optional<Comment> commentOpt = post.getComments().stream()
+                    .filter(c -> c.getId().equals(commentId))
+                    .findFirst();
+
+            if (commentOpt.isEmpty()) {
+                logger.warn("Comment {} not found in post {}", commentId, postId);
+                return false;
+            }
+
+            Comment comment = commentOpt.get();
+            if (!comment.getCreatorId().equals(accountId)) {
+                logger.warn("Account {} is not the creator of comment {}", accountId, commentId);
+                return false;
+            }
+
+            boolean deleted = postRepository.deleteComment(postId, commentId);
+            if (deleted) {
+                logger.info("Deleted comment {} from post {}", commentId, postId);
+            }
+            return deleted;
         } catch (Exception e) {
-            transaction.rollback();
-            e.printStackTrace();
+            logger.error("Error deleting comment: {}", e.getMessage());
             return false;
         }
     }
 
     @Override
-    public boolean updateComment(Comment comment, Long accountId) {
-        Transaction transaction = session.beginTransaction();
-
+    public boolean updateComment(ObjectId postId, ObjectId commentId, String content, ObjectId accountId) {
         try {
-            Comment existingComment = commentRepository.getById(comment.getId());
+            Post post = postRepository.getById(postId);
             Account account = accountRepository.getById(accountId);
 
-            if (existingComment == null || account == null || (!existingComment.getCreator().getId().equals(accountId))) {
-                transaction.rollback();
+            if (post == null || account == null) {
+                logger.warn("Post or account not found");
                 return false;
             }
 
-            existingComment.setContent(comment.getContent());
-            commentRepository.update(existingComment);
-            transaction.commit();
-            return true;
+            // Find the comment and verify ownership
+            Optional<Comment> commentOpt = post.getComments().stream()
+                    .filter(c -> c.getId().equals(commentId))
+                    .findFirst();
+
+            if (commentOpt.isEmpty()) {
+                logger.warn("Comment {} not found in post {}", commentId, postId);
+                return false;
+            }
+
+            Comment comment = commentOpt.get();
+            if (!comment.getCreatorId().equals(accountId)) {
+                logger.warn("Account {} is not the creator of comment {}", accountId, commentId);
+                return false;
+            }
+
+            boolean updated = postRepository.updateComment(postId, commentId, content);
+            if (updated) {
+                logger.info("Updated comment {} in post {}", commentId, postId);
+            }
+            return updated;
         } catch (Exception e) {
-            transaction.rollback();
-            e.printStackTrace();
+            logger.error("Error updating comment: {}", e.getMessage());
             return false;
         }
-    }
-
-    @Override
-    public Optional<Comment> getCommentById(Long commentId) {
-        return Optional.ofNullable(commentRepository.getById(commentId));
-    }
-
-    @Override
-    public List<Comment> getAllComments() {
-        return commentRepository.getAll();
     }
 }

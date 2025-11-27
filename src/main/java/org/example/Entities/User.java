@@ -1,15 +1,18 @@
 package org.example.Entities;
 
-import jakarta.persistence.DiscriminatorValue;
-import jakarta.persistence.Entity;
-
-@Entity
-@DiscriminatorValue("USER")
 public class User extends Account {
+    private static final String ACCOUNT_TYPE = "USER";
 
-    public User() {}
+    public User() {
+        super();
+    }
 
     public User(String email, String password) {
         super(email, password);
+    }
+
+    @Override
+    public String getAccountType() {
+        return ACCOUNT_TYPE;
     }
 }

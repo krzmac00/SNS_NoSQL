@@ -1,60 +1,38 @@
 package org.example.Entities;
 
-import jakarta.persistence.*;
-import java.util.HashSet;
-import java.util.Set;
+import org.bson.Document;
+import org.bson.types.ObjectId;
 
-@Entity
-@Table(name = "users")
-@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
-@DiscriminatorColumn(name = "account_type", discriminatorType = DiscriminatorType.STRING)
+import java.util.ArrayList;
+import java.util.List;
+
 public abstract class Account {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @Version
-    @Column(name = "version")
-    private int version;
-
-    @Column(nullable = false, unique = true)
+    private ObjectId id;
     private String email;
-
-    @Column(nullable = false)
     private String password;
+    private int version;
+    private List<ObjectId> boardIds;
 
-    @OneToMany(mappedBy = "creator", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<Post> posts = new HashSet<>();
-
-    @ManyToMany
-    @JoinTable(
-            name = "user_boards",
-            joinColumns = @JoinColumn(name = "user_id"),
-            inverseJoinColumns = @JoinColumn(name = "board_id")
-    )
-    private Set<Board> boards = new HashSet<>();
-
-    public Account() {}
+    public Account() {
+        this.boardIds = new ArrayList<>();
+        this.version = 0;
+    }
 
     public Account(String email, String password) {
         this.email = email;
         this.password = password;
+        this.boardIds = new ArrayList<>();
+        this.version = 0;
     }
 
-    public Long getId() {
+    public abstract String getAccountType();
+
+    public ObjectId getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(ObjectId id) {
         this.id = id;
-    }
-
-    public int getVersion() {
-        return version;
-    }
-
-    public void setVersion(int version) {
-        this.version = version;
     }
 
     public String getEmail() {
@@ -73,19 +51,62 @@ public abstract class Account {
         this.password = password;
     }
 
-    public Set<Post> getPosts() {
-        return posts;
+    public int getVersion() {
+        return version;
     }
 
-    public void setPosts(Set<Post> posts) {
-        this.posts = posts;
+    public void setVersion(int version) {
+        this.version = version;
     }
 
-    public Set<Board> getBoards() {
-        return boards;
+    public List<ObjectId> getBoardIds() {
+        return boardIds;
     }
 
-    public void setBoards(Set<Board> boards) {
-        this.boards = boards;
+    public void setBoardIds(List<ObjectId> boardIds) {
+        this.boardIds = boardIds;
+    }
+
+    public void addBoardId(ObjectId boardId) {
+        if (!this.boardIds.contains(boardId)) {
+            this.boardIds.add(boardId);
+        }
+    }
+
+    public void removeBoardId(ObjectId boardId) {
+        this.boardIds.remove(boardId);
+    }
+
+    public Document toDocument() {
+        Document doc = new Document();
+        if (id != null) {
+            doc.append("_id", id);
+        }
+        doc.append("email", email)
+           .append("password", password)
+           .append("accountType", getAccountType())
+           .append("version", version)
+           .append("boardIds", boardIds);
+        return doc;
+    }
+
+    public static Account fromDocument(Document doc) {
+        if (doc == null) {
+            return null;
+        }
+        String accountType = doc.getString("accountType");
+        Account account;
+        if ("ADMIN".equals(accountType)) {
+            account = new Admin();
+        } else {
+            account = new User();
+        }
+        account.setId(doc.getObjectId("_id"));
+        account.setEmail(doc.getString("email"));
+        account.setPassword(doc.getString("password"));
+        account.setVersion(doc.getInteger("version", 0));
+        List<ObjectId> boardIds = doc.getList("boardIds", ObjectId.class);
+        account.setBoardIds(boardIds != null ? new ArrayList<>(boardIds) : new ArrayList<>());
+        return account;
     }
 }

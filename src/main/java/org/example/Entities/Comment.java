@@ -1,50 +1,32 @@
 package org.example.Entities;
 
-import jakarta.persistence.*;
+import org.bson.Document;
+import org.bson.types.ObjectId;
 
-@Entity
-@Table(name = "comments")
 public class Comment {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @Version
+    private ObjectId id;
+    private String content;
+    private ObjectId creatorId;
     private int version;
 
-    @Column(nullable = false)
-    private String content;
-
-    @ManyToOne
-    @JoinColumn(name = "post_id", nullable = false)
-    private Post post;
-
-    @ManyToOne
-    @JoinColumn(name = "user_id", nullable = false)
-    private Account creator;
-
-    public Comment() {}
-
-    public Comment(String content, Post post, Account creator) {
-        this.content = content;
-        this.post = post;
-        this.creator = creator;
+    public Comment() {
+        this.id = new ObjectId();
+        this.version = 0;
     }
 
-    public Long getId() {
+    public Comment(String content, ObjectId creatorId) {
+        this.id = new ObjectId();
+        this.content = content;
+        this.creatorId = creatorId;
+        this.version = 0;
+    }
+
+    public ObjectId getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(ObjectId id) {
         this.id = id;
-    }
-
-    public int getVersion() {
-        return version;
-    }
-
-    public void setVersion(int version) {
-        this.version = version;
     }
 
     public String getContent() {
@@ -55,19 +37,40 @@ public class Comment {
         this.content = content;
     }
 
-    public Post getPost() {
-        return post;
+    public ObjectId getCreatorId() {
+        return creatorId;
     }
 
-    public void setPost(Post post) {
-        this.post = post;
+    public void setCreatorId(ObjectId creatorId) {
+        this.creatorId = creatorId;
     }
 
-    public Account getCreator() {
-        return creator;
+    public int getVersion() {
+        return version;
     }
 
-    public void setCreator(Account creator) {
-        this.creator = creator;
+    public void setVersion(int version) {
+        this.version = version;
+    }
+
+    public Document toDocument() {
+        Document doc = new Document();
+        doc.append("_id", id)
+           .append("content", content)
+           .append("creatorId", creatorId)
+           .append("version", version);
+        return doc;
+    }
+
+    public static Comment fromDocument(Document doc) {
+        if (doc == null) {
+            return null;
+        }
+        Comment comment = new Comment();
+        comment.setId(doc.getObjectId("_id"));
+        comment.setContent(doc.getString("content"));
+        comment.setCreatorId(doc.getObjectId("creatorId"));
+        comment.setVersion(doc.getInteger("version", 0));
+        return comment;
     }
 }

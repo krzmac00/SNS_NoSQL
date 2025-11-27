@@ -1,89 +1,105 @@
 package org.example.Services;
 
-import org.example.Entities.Board;
+import com.mongodb.client.ClientSession;
+import com.mongodb.client.MongoClient;
+import org.bson.types.ObjectId;
 import org.example.Entities.Account;
 import org.example.Entities.Admin;
-import org.example.Repositories.Interfaces.EntityRepository;
+import org.example.Entities.Board;
+import org.example.Repositories.MongoAccountRepository;
+import org.example.Repositories.MongoBoardRepository;
+import org.example.Repositories.MongoPostRepository;
 import org.example.Services.Interfaces.IBoardService;
-import org.hibernate.Session;
-import org.hibernate.Transaction;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Optional;
 
 public class BoardService implements IBoardService {
-    private final EntityRepository<Board> boardRepository;
-    private final EntityRepository<Account> accountRepository;
-    private final Session session;
+    private static final Logger logger = LoggerFactory.getLogger(BoardService.class);
+    private final MongoBoardRepository boardRepository;
+    private final MongoAccountRepository accountRepository;
+    private final MongoPostRepository postRepository;
+    private final MongoClient mongoClient;
 
-    public BoardService(EntityRepository<Board> boardRepository, EntityRepository<Account> accountRepository, Session session) {
+    public BoardService(MongoBoardRepository boardRepository, MongoAccountRepository accountRepository,
+                        MongoPostRepository postRepository, MongoClient mongoClient) {
         this.boardRepository = boardRepository;
         this.accountRepository = accountRepository;
-        this.session = session;
+        this.postRepository = postRepository;
+        this.mongoClient = mongoClient;
     }
 
     @Override
     public Optional<Board> createBoard(String name) {
-        Transaction transaction = session.beginTransaction();
-
         try {
             Board board = new Board(name);
             boardRepository.create(board);
-            transaction.commit();
+            logger.info("Created board with id: {}", board.getId());
             return Optional.of(board);
         } catch (Exception e) {
-            transaction.rollback();
-            e.printStackTrace();
+            logger.error("Error creating board: {}", e.getMessage());
             return Optional.empty();
         }
     }
 
     @Override
-    public boolean deleteBoard(Long boardId, Long accountId) {
-        Transaction transaction = session.beginTransaction();
+    public boolean deleteBoard(ObjectId boardId, ObjectId accountId) {
+        try (ClientSession session = mongoClient.startSession()) {
+            return session.withTransaction(() -> {
+                Board board = boardRepository.getById(boardId);
+                Account account = accountRepository.getById(accountId);
 
-        try {
-            Board board = boardRepository.getById(boardId);
-            Account account = accountRepository.getById(accountId);
+                if (board == null || account == null) {
+                    logger.warn("Board or account not found");
+                    return false;
+                }
 
-            if (board == null || account == null || (!(account instanceof Admin) && !board.getMembers().contains(account))) {
-                transaction.rollback();
-                return false;
-            }
+                if (!(account instanceof Admin) && !board.getMemberIds().contains(accountId)) {
+                    logger.warn("Account {} is not authorized to delete board {}", accountId, boardId);
+                    return false;
+                }
 
-            boardRepository.delete(board);
-            transaction.commit();
-            return true;
+                // Remove board from all members' boardIds
+                for (ObjectId memberId : board.getMemberIds()) {
+                    accountRepository.removeBoardFromAccount(memberId, boardId);
+                }
+
+                // Delete all posts in the board
+                postRepository.deleteByBoardId(boardId);
+
+                // Delete the board
+                boolean deleted = boardRepository.delete(boardId);
+                if (deleted) {
+                    logger.info("Deleted board with id: {}", boardId);
+                }
+                return deleted;
+            });
         } catch (Exception e) {
-            transaction.rollback();
-            e.printStackTrace();
+            logger.error("Error deleting board: {}", e.getMessage());
             return false;
         }
     }
 
     @Override
     public boolean updateBoard(Board board) {
-        Transaction transaction = session.beginTransaction();
-
         try {
             Board existingBoard = boardRepository.getById(board.getId());
             if (existingBoard == null) {
-                transaction.rollback();
+                logger.warn("Board with id {} not found", board.getId());
                 return false;
             }
 
-            boardRepository.update(board);
-            transaction.commit();
-            return true;
+            return boardRepository.update(board);
         } catch (Exception e) {
-            transaction.rollback();
-            e.printStackTrace();
+            logger.error("Error updating board: {}", e.getMessage());
             return false;
         }
     }
 
     @Override
-    public Optional<Board> getBoardById(Long boardId) {
+    public Optional<Board> getBoardById(ObjectId boardId) {
         return Optional.ofNullable(boardRepository.getById(boardId));
     }
 
@@ -93,49 +109,61 @@ public class BoardService implements IBoardService {
     }
 
     @Override
-    public boolean addUserToBoard(Long boardId, Long accountId) {
-        Transaction transaction = session.beginTransaction();
+    public boolean addUserToBoard(ObjectId boardId, ObjectId accountId) {
+        try (ClientSession session = mongoClient.startSession()) {
+            return session.withTransaction(() -> {
+                Board board = boardRepository.getById(boardId);
+                Account account = accountRepository.getById(accountId);
 
-        try {
-            Board board = boardRepository.getById(boardId);
-            Account account = accountRepository.getById(accountId);
+                if (board == null || account == null) {
+                    logger.warn("Board or account not found");
+                    return false;
+                }
 
-            if (board == null || account == null) {
-                transaction.rollback();
-                return false;
-            }
+                if (board.getMemberIds().contains(accountId)) {
+                    logger.warn("Account {} is already a member of board {}", accountId, boardId);
+                    return false;
+                }
 
-            board.getMembers().add(account);
-            boardRepository.update(board);
-            transaction.commit();
-            return true;
+                // Add to both sides
+                boardRepository.addMember(boardId, accountId);
+                accountRepository.addBoardToAccount(accountId, boardId);
+
+                logger.info("Added account {} to board {}", accountId, boardId);
+                return true;
+            });
         } catch (Exception e) {
-            transaction.rollback();
-            e.printStackTrace();
+            logger.error("Error adding user to board: {}", e.getMessage());
             return false;
         }
     }
 
     @Override
-    public boolean removeUserFromBoard(Long boardId, Long accountId) {
-        Transaction transaction = session.beginTransaction();
+    public boolean removeUserFromBoard(ObjectId boardId, ObjectId accountId) {
+        try (ClientSession session = mongoClient.startSession()) {
+            return session.withTransaction(() -> {
+                Board board = boardRepository.getById(boardId);
+                Account account = accountRepository.getById(accountId);
 
-        try {
-            Board board = boardRepository.getById(boardId);
-            Account account = accountRepository.getById(accountId);
+                if (board == null || account == null) {
+                    logger.warn("Board or account not found");
+                    return false;
+                }
 
-            if (board == null || account == null || !board.getMembers().contains(account)) {
-                transaction.rollback();
-                return false;
-            }
+                if (!board.getMemberIds().contains(accountId)) {
+                    logger.warn("Account {} is not a member of board {}", accountId, boardId);
+                    return false;
+                }
 
-            board.getMembers().remove(account);
-            boardRepository.update(board);
-            transaction.commit();
-            return true;
+                // Remove from both sides
+                boardRepository.removeMember(boardId, accountId);
+                accountRepository.removeBoardFromAccount(accountId, boardId);
+
+                logger.info("Removed account {} from board {}", accountId, boardId);
+                return true;
+            });
         } catch (Exception e) {
-            transaction.rollback();
-            e.printStackTrace();
+            logger.error("Error removing user from board: {}", e.getMessage());
             return false;
         }
     }

@@ -1,55 +1,38 @@
 package org.example.Entities;
 
-import jakarta.persistence.*;
-import java.util.HashSet;
-import java.util.Set;
+import org.bson.Document;
+import org.bson.types.ObjectId;
 
-@Entity
-@Table(name = "posts")
+import java.util.ArrayList;
+import java.util.List;
+
 public class Post {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @Version
-    private int version;
-
-    @Column(nullable = false)
+    private ObjectId id;
     private String content;
+    private ObjectId creatorId;
+    private ObjectId boardId;
+    private int version;
+    private List<Comment> comments;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id", nullable = false)
-    private Account creator;
-
-    @ManyToOne
-    @JoinColumn(name = "board_id", nullable = false)
-    private Board board;
-
-    @OneToMany(mappedBy = "post", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<Comment> comments = new HashSet<>();
-
-    public Post() {}
-
-    public Post(String content, Account creator, Board board) {
-        this.content = content;
-        this.creator = creator;
-        this.board = board;
+    public Post() {
+        this.comments = new ArrayList<>();
+        this.version = 0;
     }
 
-    public Long getId() {
+    public Post(String content, ObjectId creatorId, ObjectId boardId) {
+        this.content = content;
+        this.creatorId = creatorId;
+        this.boardId = boardId;
+        this.comments = new ArrayList<>();
+        this.version = 0;
+    }
+
+    public ObjectId getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(ObjectId id) {
         this.id = id;
-    }
-
-    public int getVersion() {
-        return version;
-    }
-
-    public void setVersion(int version) {
-        this.version = version;
     }
 
     public String getContent() {
@@ -60,27 +43,82 @@ public class Post {
         this.content = content;
     }
 
-    public Account getCreator() {
-        return creator;
+    public ObjectId getCreatorId() {
+        return creatorId;
     }
 
-    public void setCreator(Account creator) {
-        this.creator = creator;
+    public void setCreatorId(ObjectId creatorId) {
+        this.creatorId = creatorId;
     }
 
-    public Board getBoard() {
-        return board;
+    public ObjectId getBoardId() {
+        return boardId;
     }
 
-    public void setBoard(Board board) {
-        this.board = board;
+    public void setBoardId(ObjectId boardId) {
+        this.boardId = boardId;
     }
 
-    public Set<Comment> getComments() {
+    public int getVersion() {
+        return version;
+    }
+
+    public void setVersion(int version) {
+        this.version = version;
+    }
+
+    public List<Comment> getComments() {
         return comments;
     }
 
-    public void setComments(Set<Comment> comments) {
+    public void setComments(List<Comment> comments) {
         this.comments = comments;
+    }
+
+    public void addComment(Comment comment) {
+        this.comments.add(comment);
+    }
+
+    public void removeComment(ObjectId commentId) {
+        this.comments.removeIf(c -> c.getId().equals(commentId));
+    }
+
+    public Document toDocument() {
+        Document doc = new Document();
+        if (id != null) {
+            doc.append("_id", id);
+        }
+        List<Document> commentDocs = new ArrayList<>();
+        for (Comment comment : comments) {
+            commentDocs.add(comment.toDocument());
+        }
+        doc.append("content", content)
+           .append("creatorId", creatorId)
+           .append("boardId", boardId)
+           .append("version", version)
+           .append("comments", commentDocs);
+        return doc;
+    }
+
+    public static Post fromDocument(Document doc) {
+        if (doc == null) {
+            return null;
+        }
+        Post post = new Post();
+        post.setId(doc.getObjectId("_id"));
+        post.setContent(doc.getString("content"));
+        post.setCreatorId(doc.getObjectId("creatorId"));
+        post.setBoardId(doc.getObjectId("boardId"));
+        post.setVersion(doc.getInteger("version", 0));
+
+        List<Document> commentDocs = doc.getList("comments", Document.class);
+        List<Comment> comments = new ArrayList<>();
+        if (commentDocs != null) {
+            for (Document commentDoc : commentDocs) {
+                comments.add(Comment.fromDocument(commentDoc));
+            }
+        }
+        post.setComments(comments);
+        return post;
     }
 }

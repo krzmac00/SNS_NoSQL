@@ -1,48 +1,34 @@
 package org.example.Entities;
 
-import jakarta.persistence.*;
-import java.util.HashSet;
-import java.util.Set;
+import org.bson.Document;
+import org.bson.types.ObjectId;
 
-@Entity
-@Table(name = "boards")
+import java.util.ArrayList;
+import java.util.List;
+
 public class Board {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @Version
-    private int version;
-
-    @Column(nullable = false)
+    private ObjectId id;
     private String name;
+    private int version;
+    private List<ObjectId> memberIds;
 
-    @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<Post> posts = new HashSet<>();
-
-    @ManyToMany(mappedBy = "boards")
-    private Set<Account> members = new HashSet<>();
-
-    public Board() {}
+    public Board() {
+        this.memberIds = new ArrayList<>();
+        this.version = 0;
+    }
 
     public Board(String name) {
         this.name = name;
+        this.memberIds = new ArrayList<>();
+        this.version = 0;
     }
 
-    public Long getId() {
+    public ObjectId getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(ObjectId id) {
         this.id = id;
-    }
-
-    public int getVersion() {
-        return version;
-    }
-
-    public void setVersion(int version) {
-        this.version = version;
     }
 
     public String getName() {
@@ -53,19 +39,53 @@ public class Board {
         this.name = name;
     }
 
-    public Set<Post> getPosts() {
-        return posts;
+    public int getVersion() {
+        return version;
     }
 
-    public void setPosts(Set<Post> posts) {
-        this.posts = posts;
+    public void setVersion(int version) {
+        this.version = version;
     }
 
-    public Set<Account> getMembers() {
-        return members;
+    public List<ObjectId> getMemberIds() {
+        return memberIds;
     }
 
-    public void setMembers(Set<Account> members) {
-        this.members = members;
+    public void setMemberIds(List<ObjectId> memberIds) {
+        this.memberIds = memberIds;
+    }
+
+    public void addMemberId(ObjectId memberId) {
+        if (!this.memberIds.contains(memberId)) {
+            this.memberIds.add(memberId);
+        }
+    }
+
+    public void removeMemberId(ObjectId memberId) {
+        this.memberIds.remove(memberId);
+    }
+
+    public Document toDocument() {
+        Document doc = new Document();
+        if (id != null) {
+            doc.append("_id", id);
+        }
+        doc.append("name", name)
+           .append("version", version)
+           .append("memberIds", memberIds);
+        return doc;
+    }
+
+    public static Board fromDocument(Document doc) {
+        if (doc == null) {
+            return null;
+        }
+        Board board = new Board();
+        board.setId(doc.getObjectId("_id"));
+        board.setName(doc.getString("name"));
+        board.setVersion(doc.getInteger("version", 0));
+        List<ObjectId> memberIds = doc.getList("memberIds", ObjectId.class);
+        board.setMemberIds(memberIds != null ? new ArrayList<>(memberIds) : new ArrayList<>());
+        return board;
     }
 }

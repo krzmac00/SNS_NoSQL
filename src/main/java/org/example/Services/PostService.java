@@ -1,113 +1,126 @@
 package org.example.Services;
 
+import org.bson.types.ObjectId;
+import org.example.Entities.Account;
 import org.example.Entities.Board;
 import org.example.Entities.Post;
-import org.example.Entities.Account;
-import org.example.Entities.Admin;
-import org.example.Repositories.Interfaces.EntityRepository;
+import org.example.Repositories.MongoAccountRepository;
+import org.example.Repositories.MongoBoardRepository;
+import org.example.Repositories.MongoPostRepository;
 import org.example.Services.Interfaces.IPostService;
-import org.hibernate.Session;
-import org.hibernate.Transaction;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Optional;
 
 public class PostService implements IPostService {
-    private final EntityRepository<Post> postRepository;
-    private final EntityRepository<Account> accountRepository;
-    private final EntityRepository<Board> boardRepository;
-    private final Session session;
+    private static final Logger logger = LoggerFactory.getLogger(PostService.class);
+    private final MongoPostRepository postRepository;
+    private final MongoAccountRepository accountRepository;
+    private final MongoBoardRepository boardRepository;
 
-    public PostService(EntityRepository<Post> postRepository, EntityRepository<Account> accountRepository, EntityRepository<Board> boardRepository, Session session) {
+    public PostService(MongoPostRepository postRepository, MongoAccountRepository accountRepository,
+                       MongoBoardRepository boardRepository) {
         this.postRepository = postRepository;
         this.accountRepository = accountRepository;
         this.boardRepository = boardRepository;
-        this.session = session;
     }
 
     @Override
-    public Optional<Post> createPost(Long accountId, Long boardId, String content) {
-        Transaction transaction = session.beginTransaction();
-
+    public Optional<Post> createPost(ObjectId accountId, ObjectId boardId, String content) {
         try {
             Account account = accountRepository.getById(accountId);
             Board board = boardRepository.getById(boardId);
 
-            if (account == null || board == null || !board.getMembers().contains(account)) {
-                transaction.rollback();
+            if (account == null || board == null) {
+                logger.warn("Account or board not found");
                 return Optional.empty();
             }
 
-            Post post = new Post(content, account, board);
+            if (!board.getMemberIds().contains(accountId)) {
+                logger.warn("Account {} is not a member of board {}", accountId, boardId);
+                return Optional.empty();
+            }
+
+            Post post = new Post(content, accountId, boardId);
             postRepository.create(post);
-
-            board.getPosts().add(post);
-            boardRepository.update(board);
-
-            transaction.commit();
+            logger.info("Created post with id: {}", post.getId());
             return Optional.of(post);
         } catch (Exception e) {
-            transaction.rollback();
-            e.printStackTrace();
+            logger.error("Error creating post: {}", e.getMessage());
             return Optional.empty();
         }
     }
 
     @Override
-    public boolean deletePost(Long postId, Long accountId) {
-        Transaction transaction = session.beginTransaction();
-
+    public boolean deletePost(ObjectId postId, ObjectId accountId) {
         try {
             Post post = postRepository.getById(postId);
             Account account = accountRepository.getById(accountId);
 
-            if (post == null || account == null || (!post.getCreator().getId().equals(accountId))) {
-                transaction.rollback();
+            if (post == null || account == null) {
+                logger.warn("Post or account not found");
                 return false;
             }
 
-            postRepository.delete(post);
-            transaction.commit();
-            return true;
+            if (!post.getCreatorId().equals(accountId)) {
+                logger.warn("Account {} is not the creator of post {}", accountId, postId);
+                return false;
+            }
+
+            boolean deleted = postRepository.delete(postId);
+            if (deleted) {
+                logger.info("Deleted post with id: {}", postId);
+            }
+            return deleted;
         } catch (Exception e) {
-            transaction.rollback();
-            e.printStackTrace();
+            logger.error("Error deleting post: {}", e.getMessage());
             return false;
         }
     }
 
     @Override
-    public boolean updatePost(Post post, Long accountId) {
-        Transaction transaction = session.beginTransaction();
-
+    public boolean updatePost(Post post, ObjectId accountId) {
         try {
             Post existingPost = postRepository.getById(post.getId());
             Account account = accountRepository.getById(accountId);
 
-            if (existingPost == null || account == null || (!existingPost.getCreator().getId().equals(accountId))) {
-                transaction.rollback();
+            if (existingPost == null || account == null) {
+                logger.warn("Post or account not found");
+                return false;
+            }
+
+            if (!existingPost.getCreatorId().equals(accountId)) {
+                logger.warn("Account {} is not the creator of post {}", accountId, post.getId());
                 return false;
             }
 
             existingPost.setContent(post.getContent());
-            postRepository.update(existingPost);
-
-            transaction.commit();
-            return true;
+            return postRepository.update(existingPost);
         } catch (Exception e) {
-            transaction.rollback();
-            e.printStackTrace();
+            logger.error("Error updating post: {}", e.getMessage());
             return false;
         }
     }
 
     @Override
-    public Optional<Post> getPostById(Long postId) {
+    public Optional<Post> getPostById(ObjectId postId) {
         return Optional.ofNullable(postRepository.getById(postId));
     }
 
     @Override
     public List<Post> getAllPosts() {
         return postRepository.getAll();
+    }
+
+    @Override
+    public List<Post> getPostsByBoardId(ObjectId boardId) {
+        return postRepository.getByBoardId(boardId);
+    }
+
+    @Override
+    public List<Post> getPostsByCreatorId(ObjectId creatorId) {
+        return postRepository.getByCreatorId(creatorId);
     }
 }

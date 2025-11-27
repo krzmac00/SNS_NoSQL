@@ -1,91 +1,93 @@
 package org.example.Services;
 
+import com.mongodb.client.ClientSession;
+import com.mongodb.client.MongoClient;
+import org.bson.types.ObjectId;
 import org.example.Entities.Account;
 import org.example.Entities.Admin;
 import org.example.Entities.User;
-import org.example.Repositories.Interfaces.EntityRepository;
+import org.example.Repositories.MongoAccountRepository;
 import org.example.Services.Interfaces.IAccountService;
-import org.hibernate.Session;
-import org.hibernate.Transaction;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Optional;
 
 public class AccountService implements IAccountService {
-    private final EntityRepository<Account> accountRepository;
-    private final Session session;
+    private static final Logger logger = LoggerFactory.getLogger(AccountService.class);
+    private final MongoAccountRepository accountRepository;
+    private final MongoClient mongoClient;
 
-    public AccountService(EntityRepository<Account> accountRepository, Session session) {
+    public AccountService(MongoAccountRepository accountRepository, MongoClient mongoClient) {
         this.accountRepository = accountRepository;
-        this.session = session;
+        this.mongoClient = mongoClient;
     }
 
     @Override
     public Optional<Account> createAccount(String email, String password, boolean isAdmin) {
-        Transaction transaction = session.beginTransaction();
+        try (ClientSession session = mongoClient.startSession()) {
+            return session.withTransaction(() -> {
+                if (accountRepository.getByEmail(email) != null) {
+                    logger.warn("Account with email {} already exists", email);
+                    return Optional.<Account>empty();
+                }
 
-        try {
-            if (accountRepository.getAll().stream().anyMatch(u -> u.getEmail().equals(email))) {
-                transaction.rollback();
-                return Optional.empty();
-            }
-
-            Account account = isAdmin ? new Admin(email, password) : new User(email, password);
-            accountRepository.create(account);
-            transaction.commit();
-            return Optional.of(account);
+                Account account = isAdmin ? new Admin(email, password) : new User(email, password);
+                accountRepository.create(account);
+                logger.info("Created {} account with id: {}", isAdmin ? "admin" : "user", account.getId());
+                return Optional.of(account);
+            });
         } catch (Exception e) {
-            transaction.rollback();
-            e.printStackTrace();
+            logger.error("Error creating account: {}", e.getMessage());
             return Optional.empty();
         }
     }
 
     @Override
-    public boolean deleteAccount(Long accountId) {
-        Transaction transaction = session.beginTransaction();
-
+    public boolean deleteAccount(ObjectId accountId) {
         try {
             Account account = accountRepository.getById(accountId);
             if (account == null) {
-                transaction.rollback();
+                logger.warn("Account with id {} not found", accountId);
                 return false;
             }
 
-            accountRepository.delete(account);
-            transaction.commit();
-            return true;
+            boolean deleted = accountRepository.delete(accountId);
+            if (deleted) {
+                logger.info("Deleted account with id: {}", accountId);
+            }
+            return deleted;
         } catch (Exception e) {
-            transaction.rollback();
-            e.printStackTrace();
+            logger.error("Error deleting account: {}", e.getMessage());
             return false;
         }
     }
 
     @Override
     public boolean updateAccount(Account account) {
-        Transaction transaction = session.beginTransaction();
-
         try {
             Account existingAccount = accountRepository.getById(account.getId());
             if (existingAccount == null) {
-                transaction.rollback();
+                logger.warn("Account with id {} not found", account.getId());
                 return false;
             }
 
-            accountRepository.update(account);
-            transaction.commit();
-            return true;
+            return accountRepository.update(account);
         } catch (Exception e) {
-            transaction.rollback();
-            e.printStackTrace();
+            logger.error("Error updating account: {}", e.getMessage());
             return false;
         }
     }
 
     @Override
-    public Optional<Account> getAccountById(Long accountId) {
+    public Optional<Account> getAccountById(ObjectId accountId) {
         return Optional.ofNullable(accountRepository.getById(accountId));
+    }
+
+    @Override
+    public Optional<Account> getAccountByEmail(String email) {
+        return Optional.ofNullable(accountRepository.getByEmail(email));
     }
 
     @Override
