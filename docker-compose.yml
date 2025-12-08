@@ -20,15 +20,15 @@ services:
   mongo2:
     image: mongo:8.0
     container_name: mongo2
-    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "27018"]
     ports:
-      - "27018:27017"
+      - "27018:27018"
     volumes:
       - mongo2_data:/data/db
     networks:
       - mongo-cluster
     healthcheck:
-      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')" ]
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')", "--port", "27018" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -36,15 +36,15 @@ services:
   mongo3:
     image: mongo:8.0
     container_name: mongo3
-    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "27019"]
     ports:
-      - "27019:27017"
+      - "27019:27019"
     volumes:
       - mongo3_data:/data/db
     networks:
       - mongo-cluster
     healthcheck:
-      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')" ]
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')", "--port", "27019" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -68,8 +68,8 @@ services:
            _id: 'rs0',
            members: [
              { _id: 0, host: 'mongo1:27017' },
-             { _id: 1, host: 'mongo2:27017' },
-             { _id: 2, host: 'mongo3:27017' }
+             { _id: 1, host: 'mongo2:27018' },
+             { _id: 2, host: 'mongo3:27019' }
            ]
          })
        "
