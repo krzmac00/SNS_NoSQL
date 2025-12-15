@@ -1,9 +1,6 @@
 import org.bson.Document;
 import org.bson.types.ObjectId;
-import org.example.Entities.Board;
-import org.example.Entities.Comment;
-import org.example.Entities.Post;
-import org.example.Entities.User;
+import org.example.Entities.*;
 import org.example.Mappers.CommentMapper;
 import org.example.Mappers.PostMapper;
 import org.example.Repositories.MongoAccountRepository;
@@ -12,6 +9,7 @@ import org.example.Repositories.MongoPostRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -21,7 +19,9 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
     private MongoAccountRepository accountRepository;
     private MongoBoardRepository boardRepository;
     private User testUser;
+    private AccountSnapshot testUserSnapshot;
     private Board testBoard;
+    private BoardSnapshot testBoardSnapshot;
 
     @BeforeEach
     void setUpRepository() {
@@ -30,17 +30,21 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
         boardRepository = new MongoBoardRepository(database);
 
         // Create test user and board
-        testUser = new User("test@example.com", "password123");
+        testUser = new User("testuser", "test@example.com", "password123");
         accountRepository.create(testUser);
+        testUserSnapshot = AccountSnapshot.fromAccount(testUser);
 
-        testBoard = new Board("Test Board", testUser);
+        testBoard = new Board("Test Board", testUserSnapshot);
         boardRepository.create(testBoard);
-        boardRepository.addMember(testBoard.getId(), testUser);
+        testBoardSnapshot = BoardSnapshot.fromBoard(testBoard);
+
+        BoardMember member = BoardMember.fromAccount(testUser, Instant.now());
+        boardRepository.addMember(testBoard.getId(), member);
     }
 
     @Test
     void testCreatePost_Success() {
-        Post post = new Post("Test content", testUser, testBoard);
+        Post post = new Post("Test content", testUserSnapshot, testBoardSnapshot);
         postRepository.create(post);
 
         assertNotNull(post.getId());
@@ -51,7 +55,7 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
 
     @Test
     void testGetById_ExistingPost_ReturnsPost() {
-        Post post = new Post("Test content", testUser, testBoard);
+        Post post = new Post("Test content", testUserSnapshot, testBoardSnapshot);
         postRepository.create(post);
 
         Post retrieved = postRepository.getById(post.getId());
@@ -61,14 +65,15 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
 
     @Test
     void testGetByBoard_ReturnsPostsForBoard() {
-        Post post1 = new Post("Content 1", testUser, testBoard);
-        Post post2 = new Post("Content 2", testUser, testBoard);
+        Post post1 = new Post("Content 1", testUserSnapshot, testBoardSnapshot);
+        Post post2 = new Post("Content 2", testUserSnapshot, testBoardSnapshot);
         postRepository.create(post1);
         postRepository.create(post2);
 
-        Board otherBoard = new Board("Other Board", testUser);
+        Board otherBoard = new Board("Other Board", testUserSnapshot);
         boardRepository.create(otherBoard);
-        Post otherPost = new Post("Other content", testUser, otherBoard);
+        BoardSnapshot otherBoardSnapshot = BoardSnapshot.fromBoard(otherBoard);
+        Post otherPost = new Post("Other content", testUserSnapshot, otherBoardSnapshot);
         postRepository.create(otherPost);
 
         List<Post> boardPosts = postRepository.getByBoard(testBoard);
@@ -77,14 +82,15 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
 
     @Test
     void testGetByCreator_ReturnsPostsByCreator() {
-        Post post1 = new Post("Content 1", testUser, testBoard);
-        Post post2 = new Post("Content 2", testUser, testBoard);
+        Post post1 = new Post("Content 1", testUserSnapshot, testBoardSnapshot);
+        Post post2 = new Post("Content 2", testUserSnapshot, testBoardSnapshot);
         postRepository.create(post1);
         postRepository.create(post2);
 
-        User otherUser = new User("other@example.com", "password123");
+        User otherUser = new User("otheruser", "other@example.com", "password123");
         accountRepository.create(otherUser);
-        Post otherPost = new Post("Other content", otherUser, testBoard);
+        AccountSnapshot otherUserSnapshot = AccountSnapshot.fromAccount(otherUser);
+        Post otherPost = new Post("Other content", otherUserSnapshot, testBoardSnapshot);
         postRepository.create(otherPost);
 
         List<Post> userPosts = postRepository.getByCreator(testUser);
@@ -93,8 +99,8 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
 
     @Test
     void testGetAll_ReturnsAllPosts() {
-        Post post1 = new Post("Content 1", testUser, testBoard);
-        Post post2 = new Post("Content 2", testUser, testBoard);
+        Post post1 = new Post("Content 1", testUserSnapshot, testBoardSnapshot);
+        Post post2 = new Post("Content 2", testUserSnapshot, testBoardSnapshot);
         postRepository.create(post1);
         postRepository.create(post2);
 
@@ -104,7 +110,7 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
 
     @Test
     void testUpdate_Success() {
-        Post post = new Post("Original content", testUser, testBoard);
+        Post post = new Post("Original content", testUserSnapshot, testBoardSnapshot);
         postRepository.create(post);
 
         post.setContent("Updated content");
@@ -118,7 +124,7 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
 
     @Test
     void testDelete_Success() {
-        Post post = new Post("Test content", testUser, testBoard);
+        Post post = new Post("Test content", testUserSnapshot, testBoardSnapshot);
         postRepository.create(post);
 
         boolean deleted = postRepository.delete(post.getId());
@@ -130,10 +136,10 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
 
     @Test
     void testAddComment_Success() {
-        Post post = new Post("Test content", testUser, testBoard);
+        Post post = new Post("Test content", testUserSnapshot, testBoardSnapshot);
         postRepository.create(post);
 
-        Comment comment = new Comment("Test comment", testUser);
+        Comment comment = new Comment("Test comment", testUserSnapshot);
         boolean added = postRepository.addComment(post.getId(), comment);
 
         assertTrue(added);
@@ -144,10 +150,10 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
 
     @Test
     void testUpdateComment_Success() {
-        Post post = new Post("Test content", testUser, testBoard);
+        Post post = new Post("Test content", testUserSnapshot, testBoardSnapshot);
         postRepository.create(post);
 
-        Comment comment = new Comment("Original comment", testUser);
+        Comment comment = new Comment("Original comment", testUserSnapshot);
         postRepository.addComment(post.getId(), comment);
 
         boolean updated = postRepository.updateComment(post.getId(), comment.getId(), "Updated comment");
@@ -159,10 +165,10 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
 
     @Test
     void testDeleteComment_Success() {
-        Post post = new Post("Test content", testUser, testBoard);
+        Post post = new Post("Test content", testUserSnapshot, testBoardSnapshot);
         postRepository.create(post);
 
-        Comment comment = new Comment("Test comment", testUser);
+        Comment comment = new Comment("Test comment", testUserSnapshot);
         postRepository.addComment(post.getId(), comment);
 
         boolean deleted = postRepository.deleteComment(post.getId(), comment.getId());
@@ -174,11 +180,11 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
 
     @Test
     void testGetPostWithComments_ReturnsEmbeddedComments() {
-        Post post = new Post("Test content", testUser, testBoard);
+        Post post = new Post("Test content", testUserSnapshot, testBoardSnapshot);
         postRepository.create(post);
 
-        Comment comment1 = new Comment("Comment 1", testUser);
-        Comment comment2 = new Comment("Comment 2", testUser);
+        Comment comment1 = new Comment("Comment 1", testUserSnapshot);
+        Comment comment2 = new Comment("Comment 2", testUserSnapshot);
         postRepository.addComment(post.getId(), comment1);
         postRepository.addComment(post.getId(), comment2);
 
@@ -188,7 +194,7 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
 
     @Test
     void testPostToDocument_CorrectStructure() {
-        Post post = new Post("Test content", testUser, testBoard);
+        Post post = new Post("Test content", testUserSnapshot, testBoardSnapshot);
         post.setId(new ObjectId());
 
         Document doc = PostMapper.toDocument(post);
@@ -198,6 +204,7 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
         assertNotNull(doc.get("board", Document.class));
         assertEquals(0, doc.getInteger("version"));
         assertNotNull(doc.getList("comments", Document.class));
+        assertNotNull(doc.getList("reactions", Document.class));
     }
 
     @Test
@@ -205,31 +212,24 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
         ObjectId postId = new ObjectId();
         Document creatorDoc = new Document()
                 .append("_id", testUser.getId())
-                .append("email", testUser.getEmail())
-                .append("password", testUser.getPassword())
-                .append("accountType", "USER")
-                .append("version", 0)
-                .append("boards", List.of());
+                .append("username", testUser.getUsername())
+                .append("email", testUser.getEmail());
         Document ownerDoc = new Document()
                 .append("_id", testUser.getId())
-                .append("email", testUser.getEmail())
-                .append("password", testUser.getPassword())
-                .append("accountType", "USER")
-                .append("version", 0)
-                .append("boards", List.of());
+                .append("username", testUser.getUsername())
+                .append("email", testUser.getEmail());
         Document boardDoc = new Document()
                 .append("_id", testBoard.getId())
                 .append("name", testBoard.getName())
-                .append("owner", ownerDoc)
-                .append("version", 0)
-                .append("members", List.of());
+                .append("owner", ownerDoc);
         Document doc = new Document()
                 .append("_id", postId)
                 .append("content", "Test content")
                 .append("creator", creatorDoc)
                 .append("board", boardDoc)
                 .append("version", 0)
-                .append("comments", List.of());
+                .append("comments", List.of())
+                .append("reactions", List.of());
 
         Post post = PostMapper.fromDocument(doc);
 
@@ -241,7 +241,7 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
 
     @Test
     void testCommentToDocument_CorrectStructure() {
-        Comment comment = new Comment("Test comment", testUser);
+        Comment comment = new Comment("Test comment", testUserSnapshot);
 
         Document doc = CommentMapper.toDocument(comment);
 
@@ -249,6 +249,7 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
         assertEquals("Test comment", doc.getString("content"));
         assertNotNull(doc.get("creator", Document.class));
         assertEquals(0, doc.getInteger("version"));
+        assertNotNull(doc.getList("reactions", Document.class));
     }
 
     @Test
@@ -256,21 +257,37 @@ class MongoPostRepositoryTest extends BaseMongoRepositoryTest {
         ObjectId commentId = new ObjectId();
         Document creatorDoc = new Document()
                 .append("_id", testUser.getId())
-                .append("email", testUser.getEmail())
-                .append("password", testUser.getPassword())
-                .append("accountType", "USER")
-                .append("version", 0)
-                .append("boards", List.of());
+                .append("username", testUser.getUsername())
+                .append("email", testUser.getEmail());
         Document doc = new Document()
                 .append("_id", commentId)
                 .append("content", "Test comment")
                 .append("creator", creatorDoc)
-                .append("version", 0);
+                .append("version", 0)
+                .append("reactions", List.of());
 
         Comment comment = CommentMapper.fromDocument(doc);
 
         assertEquals(commentId, comment.getId());
         assertEquals("Test comment", comment.getContent());
         assertEquals(testUser.getId(), comment.getCreator().getId());
+    }
+
+    @Test
+    void testPostWithReactions_Success() {
+        Post post = new Post("Test content", testUserSnapshot, testBoardSnapshot);
+        postRepository.create(post);
+
+        Reaction reaction = Reaction.create(testUser, ReactionType.LIKE);
+        post.addReaction(reaction);
+
+        // Re-save to test reactions
+        Post postWithReaction = new Post("Test content", testUserSnapshot, testBoardSnapshot);
+        postWithReaction.addReaction(reaction);
+        postRepository.create(postWithReaction);
+
+        Post retrieved = postRepository.getById(postWithReaction.getId());
+        assertEquals(1, retrieved.getReactions().size());
+        assertEquals(ReactionType.LIKE, retrieved.getReactions().get(0).getReactionType());
     }
 }

@@ -10,9 +10,7 @@ import com.mongodb.client.result.UpdateResult;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.example.Entities.Account;
-import org.example.Entities.Board;
 import org.example.Mappers.AccountMapper;
-import org.example.Mappers.BoardMapper;
 import org.example.Repositories.Interfaces.MongoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,6 +53,11 @@ public class MongoAccountRepository implements MongoRepository<Account> {
         return AccountMapper.fromDocument(doc);
     }
 
+    public Account getByUsername(String username) {
+        Document doc = collection.find(Filters.eq("username", username)).first();
+        return AccountMapper.fromDocument(doc);
+    }
+
     @Override
     public List<Account> getAll() {
         List<Account> accounts = new ArrayList<>();
@@ -67,19 +70,18 @@ public class MongoAccountRepository implements MongoRepository<Account> {
     @Override
     public boolean update(Account account) {
         int currentVersion = account.getVersion();
-        List<Document> boardDocs = new ArrayList<>();
-        for (Board board : account.getBoards()) {
-            boardDocs.add(BoardMapper.toDocumentShallow(board));
-        }
         UpdateResult result = collection.updateOne(
                 Filters.and(
                         Filters.eq("_id", account.getId()),
                         Filters.eq("version", currentVersion)
                 ),
                 Updates.combine(
+                        Updates.set("username", account.getUsername()),
                         Updates.set("email", account.getEmail()),
                         Updates.set("password", account.getPassword()),
-                        Updates.set("boards", boardDocs),
+                        Updates.set("boardIds", account.getBoardIds()),
+                        Updates.set("postIds", account.getPostIds()),
+                        Updates.set("commentIds", account.getCommentIds()),
                         Updates.inc("version", 1)
                 )
         );
@@ -104,21 +106,59 @@ public class MongoAccountRepository implements MongoRepository<Account> {
         return false;
     }
 
-    public boolean addBoardToAccount(ObjectId accountId, Board board) {
+    public boolean addBoardIdToAccount(ObjectId accountId, ObjectId boardId) {
         UpdateResult result = collection.updateOne(
                 Filters.and(
                         Filters.eq("_id", accountId),
-                        Filters.not(Filters.elemMatch("boards", Filters.eq("_id", board.getId())))
+                        Filters.not(Filters.eq("boardIds", boardId))
                 ),
-                Updates.push("boards", BoardMapper.toDocumentShallow(board))
+                Updates.push("boardIds", boardId)
         );
         return result.getModifiedCount() > 0;
     }
 
-    public boolean removeBoardFromAccount(ObjectId accountId, ObjectId boardId) {
+    public boolean removeBoardIdFromAccount(ObjectId accountId, ObjectId boardId) {
         UpdateResult result = collection.updateOne(
                 Filters.eq("_id", accountId),
-                Updates.pull("boards", new Document("_id", boardId))
+                Updates.pull("boardIds", boardId)
+        );
+        return result.getModifiedCount() > 0;
+    }
+
+    public boolean addPostIdToAccount(ObjectId accountId, ObjectId postId) {
+        UpdateResult result = collection.updateOne(
+                Filters.and(
+                        Filters.eq("_id", accountId),
+                        Filters.not(Filters.eq("postIds", postId))
+                ),
+                Updates.push("postIds", postId)
+        );
+        return result.getModifiedCount() > 0;
+    }
+
+    public boolean removePostIdFromAccount(ObjectId accountId, ObjectId postId) {
+        UpdateResult result = collection.updateOne(
+                Filters.eq("_id", accountId),
+                Updates.pull("postIds", postId)
+        );
+        return result.getModifiedCount() > 0;
+    }
+
+    public boolean addCommentIdToAccount(ObjectId accountId, ObjectId commentId) {
+        UpdateResult result = collection.updateOne(
+                Filters.and(
+                        Filters.eq("_id", accountId),
+                        Filters.not(Filters.eq("commentIds", commentId))
+                ),
+                Updates.push("commentIds", commentId)
+        );
+        return result.getModifiedCount() > 0;
+    }
+
+    public boolean removeCommentIdFromAccount(ObjectId accountId, ObjectId commentId) {
+        UpdateResult result = collection.updateOne(
+                Filters.eq("_id", accountId),
+                Updates.pull("commentIds", commentId)
         );
         return result.getModifiedCount() > 0;
     }

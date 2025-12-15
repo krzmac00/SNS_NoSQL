@@ -7,8 +7,8 @@ public class Admin extends Account {
         super();
     }
 
-    public Admin(String email, String password) {
-        super(email, password);
+    public Admin(String username, String email, String password) {
+        super(username, email, password);
     }
 
     @Override

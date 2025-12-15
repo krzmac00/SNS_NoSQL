@@ -5,6 +5,7 @@ import org.example.Repositories.MongoPostRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -23,38 +24,42 @@ class DataConsistencyTest extends BaseMongoRepositoryTest {
 
     @Test
     void testBoardMembership_BidirectionalConsistency() {
-        User user = new User("test@example.com", "password123");
+        User user = new User("testuser", "test@example.com", "password123");
         accountRepository.create(user);
+        AccountSnapshot userSnapshot = AccountSnapshot.fromAccount(user);
 
-        Board board = new Board("Test Board", user);
+        Board board = new Board("Test Board", userSnapshot);
         boardRepository.create(board);
 
         // Add member to board
-        boardRepository.addMember(board.getId(), user);
-        accountRepository.addBoardToAccount(user.getId(), board);
+        BoardMember member = BoardMember.fromAccount(user, Instant.now());
+        boardRepository.addMember(board.getId(), member);
+        accountRepository.addBoardIdToAccount(user.getId(), board.getId());
 
         // Verify consistency
         Board retrievedBoard = boardRepository.getById(board.getId());
         Account retrievedAccount = accountRepository.getById(user.getId());
 
-        assertTrue(retrievedBoard.getMembers().stream().anyMatch(m -> m.getId().equals(user.getId())));
-        assertTrue(retrievedAccount.getBoards().stream().anyMatch(b -> b.getId().equals(board.getId())));
+        assertTrue(retrievedBoard.getMembers().stream().anyMatch(m -> m.getAccount().getId().equals(user.getId())));
+        assertTrue(retrievedAccount.getBoardIds().contains(board.getId()));
     }
 
     @Test
     void testPostDeletion_CommentsRemovedAutomatically() {
-        User user = new User("test@example.com", "password123");
+        User user = new User("testuser", "test@example.com", "password123");
         accountRepository.create(user);
+        AccountSnapshot userSnapshot = AccountSnapshot.fromAccount(user);
 
-        Board board = new Board("Test Board", user);
+        Board board = new Board("Test Board", userSnapshot);
         boardRepository.create(board);
+        BoardSnapshot boardSnapshot = BoardSnapshot.fromBoard(board);
 
-        Post post = new Post("Test content", user, board);
+        Post post = new Post("Test content", userSnapshot, boardSnapshot);
         postRepository.create(post);
 
         // Add comments
-        Comment comment1 = new Comment("Comment 1", user);
-        Comment comment2 = new Comment("Comment 2", user);
+        Comment comment1 = new Comment("Comment 1", userSnapshot);
+        Comment comment2 = new Comment("Comment 2", userSnapshot);
         postRepository.addComment(post.getId(), comment1);
         postRepository.addComment(post.getId(), comment2);
 
@@ -72,14 +77,16 @@ class DataConsistencyTest extends BaseMongoRepositoryTest {
 
     @Test
     void testAccountDeletion_CleanupPosts() {
-        User user = new User("test@example.com", "password123");
+        User user = new User("testuser", "test@example.com", "password123");
         accountRepository.create(user);
+        AccountSnapshot userSnapshot = AccountSnapshot.fromAccount(user);
 
-        Board board = new Board("Test Board", user);
+        Board board = new Board("Test Board", userSnapshot);
         boardRepository.create(board);
+        BoardSnapshot boardSnapshot = BoardSnapshot.fromBoard(board);
 
-        Post post1 = new Post("Content 1", user, board);
-        Post post2 = new Post("Content 2", user, board);
+        Post post1 = new Post("Content 1", userSnapshot, boardSnapshot);
+        Post post2 = new Post("Content 2", userSnapshot, boardSnapshot);
         postRepository.create(post1);
         postRepository.create(post2);
 
@@ -99,7 +106,7 @@ class DataConsistencyTest extends BaseMongoRepositoryTest {
 
     @Test
     void testConcurrentUpdates_OptimisticLocking() {
-        User user = new User("test@example.com", "password123");
+        User user = new User("testuser", "test@example.com", "password123");
         accountRepository.create(user);
 
         // Simulate concurrent updates
@@ -123,15 +130,19 @@ class DataConsistencyTest extends BaseMongoRepositoryTest {
 
     @Test
     void testBoardDeletion_CleanupPosts() {
-        User user = new User("test@example.com", "password123");
+        User user = new User("testuser", "test@example.com", "password123");
         accountRepository.create(user);
+        AccountSnapshot userSnapshot = AccountSnapshot.fromAccount(user);
 
-        Board board = new Board("Test Board", user);
+        Board board = new Board("Test Board", userSnapshot);
         boardRepository.create(board);
-        boardRepository.addMember(board.getId(), user);
+        BoardSnapshot boardSnapshot = BoardSnapshot.fromBoard(board);
 
-        Post post1 = new Post("Content 1", user, board);
-        Post post2 = new Post("Content 2", user, board);
+        BoardMember member = BoardMember.fromAccount(user, Instant.now());
+        boardRepository.addMember(board.getId(), member);
+
+        Post post1 = new Post("Content 1", userSnapshot, boardSnapshot);
+        Post post2 = new Post("Content 2", userSnapshot, boardSnapshot);
         postRepository.create(post1);
         postRepository.create(post2);
 
@@ -151,48 +162,52 @@ class DataConsistencyTest extends BaseMongoRepositoryTest {
 
     @Test
     void testMultipleBoardMemberships() {
-        User user = new User("test@example.com", "password123");
+        User user = new User("testuser", "test@example.com", "password123");
         accountRepository.create(user);
+        AccountSnapshot userSnapshot = AccountSnapshot.fromAccount(user);
 
-        Board board1 = new Board("Board 1", user);
-        Board board2 = new Board("Board 2", user);
-        Board board3 = new Board("Board 3", user);
+        Board board1 = new Board("Board 1", userSnapshot);
+        Board board2 = new Board("Board 2", userSnapshot);
+        Board board3 = new Board("Board 3", userSnapshot);
         boardRepository.create(board1);
         boardRepository.create(board2);
         boardRepository.create(board3);
 
         // Add user to multiple boards
-        boardRepository.addMember(board1.getId(), user);
-        boardRepository.addMember(board2.getId(), user);
-        boardRepository.addMember(board3.getId(), user);
+        BoardMember member = BoardMember.fromAccount(user, Instant.now());
+        boardRepository.addMember(board1.getId(), member);
+        boardRepository.addMember(board2.getId(), member);
+        boardRepository.addMember(board3.getId(), member);
 
-        accountRepository.addBoardToAccount(user.getId(), board1);
-        accountRepository.addBoardToAccount(user.getId(), board2);
-        accountRepository.addBoardToAccount(user.getId(), board3);
+        accountRepository.addBoardIdToAccount(user.getId(), board1.getId());
+        accountRepository.addBoardIdToAccount(user.getId(), board2.getId());
+        accountRepository.addBoardIdToAccount(user.getId(), board3.getId());
 
         // Verify user's board memberships
         Account retrievedUser = accountRepository.getById(user.getId());
-        assertEquals(3, retrievedUser.getBoards().size());
+        assertEquals(3, retrievedUser.getBoardIds().size());
 
         // Verify boards have the user
-        List<Board> userBoards = boardRepository.getBoardsByMember(user);
+        List<Board> userBoards = boardRepository.getBoardsByMember(user.getId());
         assertEquals(3, userBoards.size());
     }
 
     @Test
     void testCommentOwnership_Verification() {
-        User user1 = new User("user1@example.com", "password123");
-        User user2 = new User("user2@example.com", "password123");
+        User user1 = new User("user1", "user1@example.com", "password123");
+        User user2 = new User("user2", "user2@example.com", "password123");
         accountRepository.create(user1);
         accountRepository.create(user2);
+        AccountSnapshot user1Snapshot = AccountSnapshot.fromAccount(user1);
 
-        Board board = new Board("Test Board", user1);
+        Board board = new Board("Test Board", user1Snapshot);
         boardRepository.create(board);
+        BoardSnapshot boardSnapshot = BoardSnapshot.fromBoard(board);
 
-        Post post = new Post("Test content", user1, board);
+        Post post = new Post("Test content", user1Snapshot, boardSnapshot);
         postRepository.create(post);
 
-        Comment comment = new Comment("User 1's comment", user1);
+        Comment comment = new Comment("User 1's comment", user1Snapshot);
         postRepository.addComment(post.getId(), comment);
 
         // Verify comment ownership
@@ -203,14 +218,18 @@ class DataConsistencyTest extends BaseMongoRepositoryTest {
 
     @Test
     void testPostBoardRelationship() {
-        User user = new User("test@example.com", "password123");
+        User user = new User("testuser", "test@example.com", "password123");
         accountRepository.create(user);
+        AccountSnapshot userSnapshot = AccountSnapshot.fromAccount(user);
 
-        Board board = new Board("Test Board", user);
+        Board board = new Board("Test Board", userSnapshot);
         boardRepository.create(board);
-        boardRepository.addMember(board.getId(), user);
+        BoardSnapshot boardSnapshot = BoardSnapshot.fromBoard(board);
 
-        Post post = new Post("Test content", user, board);
+        BoardMember member = BoardMember.fromAccount(user, Instant.now());
+        boardRepository.addMember(board.getId(), member);
+
+        Post post = new Post("Test content", userSnapshot, boardSnapshot);
         postRepository.create(post);
 
         // Verify relationship

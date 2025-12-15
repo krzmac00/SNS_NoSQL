@@ -3,8 +3,8 @@ package org.example.Mappers;
 import org.bson.Document;
 import org.example.Entities.Comment;
 import org.example.Entities.Post;
+import org.example.Entities.Reaction;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -23,12 +23,17 @@ public class PostMapper {
         for (Comment comment : post.getComments()) {
             commentDocs.add(CommentMapper.toDocument(comment));
         }
+        List<Document> reactionDocs = new ArrayList<>();
+        for (Reaction reaction : post.getReactions()) {
+            reactionDocs.add(ReactionMapper.toDocument(reaction));
+        }
         doc.append("content", post.getContent())
-           .append("creator", AccountMapper.toDocumentShallow(post.getCreator()))
-           .append("board", BoardMapper.toDocumentShallow(post.getBoard()))
+           .append("creator", AccountSnapshotMapper.toDocument(post.getCreator()))
+           .append("board", BoardSnapshotMapper.toDocument(post.getBoard()))
            .append("createdAt", post.getCreatedAt() != null ? Date.from(post.getCreatedAt()) : null)
            .append("version", post.getVersion())
-           .append("comments", commentDocs);
+           .append("comments", commentDocs)
+           .append("reactions", reactionDocs);
         return doc;
     }
 
@@ -39,8 +44,8 @@ public class PostMapper {
         Post post = new Post();
         post.setId(doc.getObjectId("_id"));
         post.setContent(doc.getString("content"));
-        post.setCreator(AccountMapper.fromDocumentShallow(doc.get("creator", Document.class)));
-        post.setBoard(BoardMapper.fromDocumentShallow(doc.get("board", Document.class)));
+        post.setCreator(AccountSnapshotMapper.fromDocument(doc.get("creator", Document.class)));
+        post.setBoard(BoardSnapshotMapper.fromDocument(doc.get("board", Document.class)));
         Date createdAtDate = doc.getDate("createdAt");
         post.setCreatedAt(createdAtDate != null ? createdAtDate.toInstant() : null);
         post.setVersion(doc.getInteger("version", 0));
@@ -53,6 +58,16 @@ public class PostMapper {
             }
         }
         post.clearAndAddAllComments(comments);
+
+        List<Document> reactionDocs = doc.getList("reactions", Document.class);
+        List<Reaction> reactions = new ArrayList<>();
+        if (reactionDocs != null) {
+            for (Document reactionDoc : reactionDocs) {
+                reactions.add(ReactionMapper.fromDocument(reactionDoc));
+            }
+        }
+        post.clearAndAddAllReactions(reactions);
+
         return post;
     }
 }

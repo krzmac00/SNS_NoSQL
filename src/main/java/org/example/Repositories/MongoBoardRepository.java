@@ -8,10 +8,13 @@ import com.mongodb.client.result.DeleteResult;
 import com.mongodb.client.result.UpdateResult;
 import org.bson.Document;
 import org.bson.types.ObjectId;
-import org.example.Entities.Account;
 import org.example.Entities.Board;
-import org.example.Mappers.AccountMapper;
+import org.example.Entities.BoardMember;
+import org.example.Entities.Post;
+import org.example.Mappers.AccountSnapshotMapper;
 import org.example.Mappers.BoardMapper;
+import org.example.Mappers.BoardMemberMapper;
+import org.example.Mappers.PostMapper;
 import org.example.Repositories.Interfaces.MongoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,8 +58,12 @@ public class MongoBoardRepository implements MongoRepository<Board> {
     public boolean update(Board board) {
         int currentVersion = board.getVersion();
         List<Document> memberDocs = new ArrayList<>();
-        for (Account member : board.getMembers()) {
-            memberDocs.add(AccountMapper.toDocumentShallow(member));
+        for (BoardMember member : board.getMembers()) {
+            memberDocs.add(BoardMemberMapper.toDocument(member));
+        }
+        List<Document> postDocs = new ArrayList<>();
+        for (Post post : board.getPosts()) {
+            postDocs.add(PostMapper.toDocument(post));
         }
         UpdateResult result = collection.updateOne(
                 Filters.and(
@@ -65,8 +72,9 @@ public class MongoBoardRepository implements MongoRepository<Board> {
                 ),
                 Updates.combine(
                         Updates.set("name", board.getName()),
-                        Updates.set("owner", AccountMapper.toDocumentShallow(board.getOwner())),
+                        Updates.set("owner", AccountSnapshotMapper.toDocument(board.getOwner())),
                         Updates.set("members", memberDocs),
+                        Updates.set("posts", postDocs),
                         Updates.inc("version", 1)
                 )
         );
@@ -91,13 +99,13 @@ public class MongoBoardRepository implements MongoRepository<Board> {
         return false;
     }
 
-    public boolean addMember(ObjectId boardId, Account account) {
+    public boolean addMember(ObjectId boardId, BoardMember member) {
         UpdateResult result = collection.updateOne(
                 Filters.and(
                         Filters.eq("_id", boardId),
-                        Filters.not(Filters.elemMatch("members", Filters.eq("_id", account.getId())))
+                        Filters.not(Filters.elemMatch("members", Filters.eq("account._id", member.getAccount().getId())))
                 ),
-                Updates.push("members", AccountMapper.toDocumentShallow(account))
+                Updates.push("members", BoardMemberMapper.toDocument(member))
         );
         return result.getModifiedCount() > 0;
     }
@@ -105,14 +113,38 @@ public class MongoBoardRepository implements MongoRepository<Board> {
     public boolean removeMember(ObjectId boardId, ObjectId accountId) {
         UpdateResult result = collection.updateOne(
                 Filters.eq("_id", boardId),
-                Updates.pull("members", new Document("_id", accountId))
+                Updates.pull("members", new Document("account._id", accountId))
         );
         return result.getModifiedCount() > 0;
     }
 
-    public List<Board> getBoardsByMember(Account account) {
+    public boolean addPost(ObjectId boardId, Post post) {
+        UpdateResult result = collection.updateOne(
+                Filters.eq("_id", boardId),
+                Updates.push("posts", PostMapper.toDocument(post))
+        );
+        return result.getModifiedCount() > 0;
+    }
+
+    public boolean removePost(ObjectId boardId, ObjectId postId) {
+        UpdateResult result = collection.updateOne(
+                Filters.eq("_id", boardId),
+                Updates.pull("posts", new Document("_id", postId))
+        );
+        return result.getModifiedCount() > 0;
+    }
+
+    public List<Board> getBoardsByMember(ObjectId accountId) {
         List<Board> boards = new ArrayList<>();
-        for (Document doc : collection.find(Filters.elemMatch("members", Filters.eq("_id", account.getId())))) {
+        for (Document doc : collection.find(Filters.elemMatch("members", Filters.eq("account._id", accountId)))) {
+            boards.add(BoardMapper.fromDocument(doc));
+        }
+        return boards;
+    }
+
+    public List<Board> getBoardsByOwner(ObjectId ownerId) {
+        List<Board> boards = new ArrayList<>();
+        for (Document doc : collection.find(Filters.eq("owner._id", ownerId))) {
             boards.add(BoardMapper.fromDocument(doc));
         }
         return boards;

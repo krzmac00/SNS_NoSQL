@@ -3,9 +3,7 @@ package org.example.Services;
 import com.mongodb.client.ClientSession;
 import com.mongodb.client.MongoClient;
 import org.bson.types.ObjectId;
-import org.example.Entities.Account;
-import org.example.Entities.Admin;
-import org.example.Entities.Board;
+import org.example.Entities.*;
 import org.example.Repositories.MongoAccountRepository;
 import org.example.Repositories.MongoBoardRepository;
 import org.example.Repositories.MongoPostRepository;
@@ -42,12 +40,14 @@ public class BoardService implements IBoardService {
                     return Optional.<Board>empty();
                 }
 
-                Board board = new Board(name, owner);
+                AccountSnapshot ownerSnapshot = AccountSnapshot.fromAccount(owner);
+                Board board = new Board(name, ownerSnapshot);
                 board.setCreatedAt(Instant.now());
-                board.addMember(owner);
+                BoardMember ownerMember = BoardMember.fromAccount(owner, Instant.now());
+                board.addMember(ownerMember);
                 boardRepository.create(board);
 
-                accountRepository.addBoardToAccount(ownerId, board);
+                accountRepository.addBoardIdToAccount(ownerId, board.getId());
 
                 logger.info("Created board with id: {} and owner: {}", board.getId(), ownerId);
                 return Optional.of(board);
@@ -71,15 +71,15 @@ public class BoardService implements IBoardService {
                 }
 
                 boolean isMember = board.getMembers().stream()
-                        .anyMatch(m -> m.getId().equals(accountId));
+                        .anyMatch(m -> m.getAccount().getId().equals(accountId));
                 if (!(account instanceof Admin) && !isMember) {
                     logger.warn("Account {} is not authorized to delete board {}", accountId, boardId);
                     return false;
                 }
 
                 // Remove board from all members' boards
-                for (Account member : board.getMembers()) {
-                    accountRepository.removeBoardFromAccount(member.getId(), boardId);
+                for (BoardMember member : board.getMembers()) {
+                    accountRepository.removeBoardIdFromAccount(member.getAccount().getId(), boardId);
                 }
 
                 // Delete all posts in the board
@@ -137,15 +137,16 @@ public class BoardService implements IBoardService {
                 }
 
                 boolean isMember = board.getMembers().stream()
-                        .anyMatch(m -> m.getId().equals(accountId));
+                        .anyMatch(m -> m.getAccount().getId().equals(accountId));
                 if (isMember) {
                     logger.warn("Account {} is already a member of board {}", accountId, boardId);
                     return false;
                 }
 
                 // Add to both sides
-                boardRepository.addMember(boardId, account);
-                accountRepository.addBoardToAccount(accountId, board);
+                BoardMember member = BoardMember.fromAccount(account, Instant.now());
+                boardRepository.addMember(boardId, member);
+                accountRepository.addBoardIdToAccount(accountId, boardId);
 
                 logger.info("Added account {} to board {}", accountId, boardId);
                 return true;
@@ -169,7 +170,7 @@ public class BoardService implements IBoardService {
                 }
 
                 boolean isMember = board.getMembers().stream()
-                        .anyMatch(m -> m.getId().equals(accountId));
+                        .anyMatch(m -> m.getAccount().getId().equals(accountId));
                 if (!isMember) {
                     logger.warn("Account {} is not a member of board {}", accountId, boardId);
                     return false;
@@ -177,7 +178,7 @@ public class BoardService implements IBoardService {
 
                 // Remove from both sides
                 boardRepository.removeMember(boardId, accountId);
-                accountRepository.removeBoardFromAccount(accountId, boardId);
+                accountRepository.removeBoardIdFromAccount(accountId, boardId);
 
                 logger.info("Removed account {} from board {}", accountId, boardId);
                 return true;

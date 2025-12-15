@@ -1,9 +1,7 @@
 package org.example.Services;
 
 import org.bson.types.ObjectId;
-import org.example.Entities.Account;
-import org.example.Entities.Board;
-import org.example.Entities.Post;
+import org.example.Entities.*;
 import org.example.Repositories.MongoAccountRepository;
 import org.example.Repositories.MongoBoardRepository;
 import org.example.Repositories.MongoPostRepository;
@@ -40,13 +38,15 @@ public class PostService implements IPostService {
             }
 
             boolean isMember = board.getMembers().stream()
-                    .anyMatch(m -> m.getId().equals(accountId));
+                    .anyMatch(m -> m.getAccount().getId().equals(accountId));
             if (!isMember) {
                 logger.warn("Account {} is not a member of board {}", accountId, boardId);
                 return Optional.empty();
             }
 
-            Post post = new Post(content, account, board);
+            AccountSnapshot creatorSnapshot = AccountSnapshot.fromAccount(account);
+            BoardSnapshot boardSnapshot = BoardSnapshot.fromBoard(board);
+            Post post = new Post(content, creatorSnapshot, boardSnapshot);
             post.setCreatedAt(Instant.now());
             postRepository.create(post);
             logger.info("Created post with id: {}", post.getId());

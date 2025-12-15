@@ -7,6 +7,7 @@ import org.example.Repositories.MongoAccountRepository;
 import org.example.Repositories.MongoBoardRepository;
 import org.example.Repositories.MongoPostRepository;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -32,14 +33,14 @@ public class Main {
         String[] adminNames = {"admin1", "admin2"};
 
         for (String name : userNames) {
-            User user = new User(name + "@example.com", "password123");
+            User user = new User(name, name + "@example.com", "password123");
             accountRepository.create(user);
             accounts.add(user);
             System.out.println("Created user: " + user.getEmail());
         }
 
         for (String name : adminNames) {
-            Admin admin = new Admin(name + "@example.com", "adminpass456");
+            Admin admin = new Admin(name, name + "@example.com", "adminpass456");
             accountRepository.create(admin);
             accounts.add(admin);
             System.out.println("Created admin: " + admin.getEmail());
@@ -50,10 +51,12 @@ public class Main {
 
         for (int i = 0; i < boardNames.length; i++) {
             Account owner = accounts.get(i % accounts.size());
-            Board board = new Board(boardNames[i], owner);
-            board.addMember(owner);
+            AccountSnapshot ownerSnapshot = AccountSnapshot.fromAccount(owner);
+            Board board = new Board(boardNames[i], ownerSnapshot);
+            BoardMember ownerMember = BoardMember.fromAccount(owner, Instant.now());
+            board.addMember(ownerMember);
             boardRepository.create(board);
-            accountRepository.addBoardToAccount(owner.getId(), board);
+            accountRepository.addBoardIdToAccount(owner.getId(), board.getId());
             boards.add(board);
             System.out.println("Created board: " + board.getName() + " (owner: " + owner.getEmail() + ")");
         }
@@ -70,8 +73,9 @@ public class Main {
                 assignedBoards.add(boardIndex);
 
                 Board board = boards.get(boardIndex);
-                board.addMember(account);
-                account.addBoard(board);
+                BoardMember member = BoardMember.fromAccount(account, Instant.now());
+                board.addMember(member);
+                account.addBoardId(board.getId());
             }
             accountRepository.update(account);
         }
@@ -102,10 +106,12 @@ public class Main {
 
         for (int i = 0; i < 15; i++) {
             Board board = boards.get(i % boards.size());
-            List<Account> members = board.getMembers();
-            Account creator = members.get(random.nextInt(members.size()));
+            List<BoardMember> members = board.getMembers();
+            BoardMember creatorMember = members.get(random.nextInt(members.size()));
+            AccountSnapshot creatorSnapshot = creatorMember.getAccount();
+            BoardSnapshot boardSnapshot = BoardSnapshot.fromBoard(board);
 
-            Post post = new Post(postContents[i], creator, board);
+            Post post = new Post(postContents[i], creatorSnapshot, boardSnapshot);
             postRepository.create(post);
             posts.add(post);
             System.out.println("Created post in '" + board.getName() + "': " + postContents[i].substring(0, Math.min(30, postContents[i].length())) + "...");
@@ -148,8 +154,9 @@ public class Main {
         for (int i = 0; i < 30; i++) {
             Post post = posts.get(i % posts.size());
             Account creator = accounts.get(random.nextInt(accounts.size()));
+            AccountSnapshot creatorSnapshot = AccountSnapshot.fromAccount(creator);
 
-            Comment comment = new Comment(commentContents[commentIndex], creator);
+            Comment comment = new Comment(commentContents[commentIndex], creatorSnapshot);
             postRepository.addComment(post.getId(), comment);
             System.out.println("Added comment to post: " + commentContents[commentIndex].substring(0, Math.min(20, commentContents[commentIndex].length())) + "...");
 

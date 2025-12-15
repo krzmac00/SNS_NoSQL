@@ -8,17 +8,21 @@ import java.util.List;
 
 public abstract class Account {
     private ObjectId id;
+    private String username;
     private String email;
     private String password;
     private Instant createdAt;
     private int version;
-    private final List<Board> boards = new ArrayList<>();
+    private final List<ObjectId> boardIds = new ArrayList<>();
+    private final List<ObjectId> postIds = new ArrayList<>();
+    private final List<ObjectId> commentIds = new ArrayList<>();
 
     public Account() {
         this.version = 0;
     }
 
-    public Account(String email, String password) {
+    public Account(String username, String email, String password) {
+        this.username = username;
         this.email = email;
         this.password = password;
         this.version = 0;
@@ -40,6 +44,14 @@ public abstract class Account {
 
     public void setId(ObjectId id) {
         this.id = id;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
     }
 
     public String getEmail() {
@@ -66,24 +78,66 @@ public abstract class Account {
         this.version = version;
     }
 
-    public List<Board> getBoards() {
-        return boards;
+    public List<ObjectId> getBoardIds() {
+        return boardIds;
     }
 
-    public void clearAndAddAllBoards(List<Board> boards) {
-        this.boards.clear();
-        if (boards != null) {
-            this.boards.addAll(boards);
+    public void clearAndAddAllBoardIds(List<ObjectId> boardIds) {
+        this.boardIds.clear();
+        if (boardIds != null) {
+            this.boardIds.addAll(boardIds);
         }
     }
 
-    public void addBoard(Board board) {
-        if (this.boards.stream().noneMatch(b -> b.getId().equals(board.getId()))) {
-            this.boards.add(board);
+    public void addBoardId(ObjectId boardId) {
+        if (!this.boardIds.contains(boardId)) {
+            this.boardIds.add(boardId);
         }
     }
 
-    public void removeBoard(ObjectId boardId) {
-        this.boards.removeIf(b -> b.getId().equals(boardId));
+    public void removeBoardId(ObjectId boardId) {
+        this.boardIds.remove(boardId);
+    }
+
+    public List<ObjectId> getPostIds() {
+        return postIds;
+    }
+
+    public void clearAndAddAllPostIds(List<ObjectId> postIds) {
+        this.postIds.clear();
+        if (postIds != null) {
+            this.postIds.addAll(postIds);
+        }
+    }
+
+    public void addPostId(ObjectId postId) {
+        if (!this.postIds.contains(postId)) {
+            this.postIds.add(postId);
+        }
+    }
+
+    public void removePostId(ObjectId postId) {
+        this.postIds.remove(postId);
+    }
+
+    public List<ObjectId> getCommentIds() {
+        return commentIds;
+    }
+
+    public void clearAndAddAllCommentIds(List<ObjectId> commentIds) {
+        this.commentIds.clear();
+        if (commentIds != null) {
+            this.commentIds.addAll(commentIds);
+        }
+    }
+
+    public void addCommentId(ObjectId commentId) {
+        if (!this.commentIds.contains(commentId)) {
+            this.commentIds.add(commentId);
+        }
+    }
+
+    public void removeCommentId(ObjectId commentId) {
+        this.commentIds.remove(commentId);
     }
 }

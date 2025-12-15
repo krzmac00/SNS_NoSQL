@@ -5,14 +5,14 @@ import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoDatabase;
 import org.example.Config.SchemaInitializer;
-import org.example.Entities.Board;
-import org.example.Entities.User;
+import org.example.Entities.*;
 import org.example.Repositories.MongoAccountRepository;
 import org.example.Repositories.MongoBoardRepository;
 import org.junit.jupiter.api.*;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.Instant;
 import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 
@@ -45,6 +45,11 @@ class ReplicaSetFailoverTest {
         mongoClient = MongoClients.create(settings);
         database = mongoClient.getDatabase(databaseName);
 
+        // Drop collections to ensure fresh schema
+        database.getCollection("posts").drop();
+        database.getCollection("boards").drop();
+        database.getCollection("accounts").drop();
+
         SchemaInitializer.initializeSchema(database);
 
         accountRepository = new MongoAccountRepository(database);
@@ -73,7 +78,7 @@ class ReplicaSetFailoverTest {
     @Test
     @Order(1)
     void testWriteOperation_PrimaryAvailable_Success() {
-        User user = new User("write-test@example.com", "password123");
+        User user = new User("writetest", "write-test@example.com", "password123");
         assertDoesNotThrow(() -> accountRepository.create(user));
         assertNotNull(user.getId());
     }
@@ -81,7 +86,7 @@ class ReplicaSetFailoverTest {
     @Test
     @Order(2)
     void testReadOperation_PrimaryAvailable_Success() {
-        User user = new User("read-test@example.com", "password123");
+        User user = new User("readtest", "read-test@example.com", "password123");
         accountRepository.create(user);
 
         var retrieved = accountRepository.getById(user.getId());
@@ -92,28 +97,31 @@ class ReplicaSetFailoverTest {
     @Test
     @Order(3)
     void testDataConsistency_AfterMultipleWrites() {
-        User user1 = new User("user1@example.com", "password123");
-        User user2 = new User("user2@example.com", "password123");
+        User user1 = new User("user1", "user1@example.com", "password123");
+        User user2 = new User("user2", "user2@example.com", "password123");
 
         accountRepository.create(user1);
         accountRepository.create(user2);
 
-        Board board = new Board("Test Board", user1);
+        AccountSnapshot user1Snapshot = AccountSnapshot.fromAccount(user1);
+        Board board = new Board("Test Board", user1Snapshot);
         boardRepository.create(board);
 
-        boardRepository.addMember(board.getId(), user1);
-        boardRepository.addMember(board.getId(), user2);
+        BoardMember member1 = BoardMember.fromAccount(user1, Instant.now());
+        BoardMember member2 = BoardMember.fromAccount(user2, Instant.now());
+        boardRepository.addMember(board.getId(), member1);
+        boardRepository.addMember(board.getId(), member2);
 
         Board retrieved = boardRepository.getById(board.getId());
         assertEquals(2, retrieved.getMembers().size());
-        assertTrue(retrieved.getMembers().stream().anyMatch(m -> m.getId().equals(user1.getId())));
-        assertTrue(retrieved.getMembers().stream().anyMatch(m -> m.getId().equals(user2.getId())));
+        assertTrue(retrieved.getMembers().stream().anyMatch(m -> m.getAccount().getId().equals(user1.getId())));
+        assertTrue(retrieved.getMembers().stream().anyMatch(m -> m.getAccount().getId().equals(user2.getId())));
     }
 
     @Test
     @Order(4)
     void testOptimisticLocking_ConcurrentUpdates() {
-        User user = new User("concurrent-test@example.com", "password123");
+        User user = new User("concurrenttest", "concurrent-test@example.com", "password123");
         accountRepository.create(user);
 
         // First update should succeed
@@ -131,10 +139,10 @@ class ReplicaSetFailoverTest {
     @Test
     @Order(5)
     void testRetryableWrites_TransientFailure() {
-        User user = new User("retry-test@example.com", "password123");
+        User user = new User("retrytest", "retry-test@example.com", "password123");
 
         for (int i = 0; i < 5; i++) {
-            User testUser = new User("retry-test-" + i + "@example.com", "password123");
+            User testUser = new User("retrytest" + i, "retry-test-" + i + "@example.com", "password123");
             assertDoesNotThrow(() -> accountRepository.create(testUser));
         }
 
@@ -145,7 +153,7 @@ class ReplicaSetFailoverTest {
     @Test
     @Order(6)
     void testReadPreference_PrimaryPreferred() {
-        User user = new User("preference-test@example.com", "password123");
+        User user = new User("preferencetest", "preference-test@example.com", "password123");
         accountRepository.create(user);
 
         for (int i = 0; i < 10; i++) {

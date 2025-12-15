@@ -25,6 +25,11 @@ public abstract class BaseMongoRepositoryTest {
         mongoClient = MongoClients.create(connectionUri);
         database = mongoClient.getDatabase(databaseName);
 
+        // Drop collections to ensure fresh schema
+        database.getCollection("posts").drop();
+        database.getCollection("boards").drop();
+        database.getCollection("accounts").drop();
+
         SchemaInitializer.initializeSchema(database);
     }
 

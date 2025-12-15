@@ -7,8 +7,8 @@ public class User extends Account {
         super();
     }
 
-    public User(String email, String password) {
-        super(email, password);
+    public User(String username, String email, String password) {
+        super(username, email, password);
     }
 
     @Override

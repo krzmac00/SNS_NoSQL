@@ -2,6 +2,7 @@ package org.example.Services;
 
 import org.bson.types.ObjectId;
 import org.example.Entities.Account;
+import org.example.Entities.AccountSnapshot;
 import org.example.Entities.Comment;
 import org.example.Entities.Post;
 import org.example.Repositories.MongoAccountRepository;
@@ -34,7 +35,8 @@ public class CommentService implements ICommentService {
                 return Optional.empty();
             }
 
-            Comment comment = new Comment(content, account);
+            AccountSnapshot creatorSnapshot = AccountSnapshot.fromAccount(account);
+            Comment comment = new Comment(content, creatorSnapshot);
             comment.setCreatedAt(Instant.now());
             boolean added = postRepository.addComment(postId, comment);
 

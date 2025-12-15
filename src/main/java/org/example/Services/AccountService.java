@@ -27,6 +27,10 @@ public class AccountService implements IAccountService {
 
     @Override
     public Optional<Account> createAccount(String email, String password, boolean isAdmin) {
+        return createAccount(email.split("@")[0], email, password, isAdmin);
+    }
+
+    public Optional<Account> createAccount(String username, String email, String password, boolean isAdmin) {
         try (ClientSession session = mongoClient.startSession()) {
             return session.withTransaction(() -> {
                 if (accountRepository.getByEmail(email) != null) {
@@ -34,7 +38,7 @@ public class AccountService implements IAccountService {
                     return Optional.<Account>empty();
                 }
 
-                Account account = isAdmin ? new Admin(email, password) : new User(email, password);
+                Account account = isAdmin ? new Admin(username, email, password) : new User(username, email, password);
                 account.setCreatedAt(Instant.now());
                 accountRepository.create(account);
                 logger.info("Created {} account with id: {}", isAdmin ? "admin" : "user", account.getId());
