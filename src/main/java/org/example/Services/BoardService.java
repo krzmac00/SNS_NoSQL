@@ -4,9 +4,9 @@ import com.mongodb.client.ClientSession;
 import com.mongodb.client.MongoClient;
 import org.bson.types.ObjectId;
 import org.example.Entities.*;
-import org.example.Repositories.MongoAccountRepository;
-import org.example.Repositories.MongoBoardRepository;
-import org.example.Repositories.MongoPostRepository;
+import org.example.Repositories.Cached.CachedAccountRepository;
+import org.example.Repositories.Cached.CachedBoardRepository;
+import org.example.Repositories.Cached.CachedPostRepository;
 import org.example.Services.Interfaces.IBoardService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,13 +17,13 @@ import java.util.Optional;
 
 public class BoardService implements IBoardService {
     private static final Logger logger = LoggerFactory.getLogger(BoardService.class);
-    private final MongoBoardRepository boardRepository;
-    private final MongoAccountRepository accountRepository;
-    private final MongoPostRepository postRepository;
+    private final CachedBoardRepository boardRepository;
+    private final CachedAccountRepository accountRepository;
+    private final CachedPostRepository postRepository;
     private final MongoClient mongoClient;
 
-    public BoardService(MongoBoardRepository boardRepository, MongoAccountRepository accountRepository,
-                        MongoPostRepository postRepository, MongoClient mongoClient) {
+    public BoardService(CachedBoardRepository boardRepository, CachedAccountRepository accountRepository,
+                        CachedPostRepository postRepository, MongoClient mongoClient) {
         this.boardRepository = boardRepository;
         this.accountRepository = accountRepository;
         this.postRepository = postRepository;

@@ -5,8 +5,8 @@ import org.example.Entities.Account;
 import org.example.Entities.AccountSnapshot;
 import org.example.Entities.Comment;
 import org.example.Entities.Post;
-import org.example.Repositories.MongoAccountRepository;
-import org.example.Repositories.MongoPostRepository;
+import org.example.Repositories.Cached.CachedAccountRepository;
+import org.example.Repositories.Cached.CachedPostRepository;
 import org.example.Services.Interfaces.ICommentService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,10 +16,10 @@ import java.util.Optional;
 
 public class CommentService implements ICommentService {
     private static final Logger logger = LoggerFactory.getLogger(CommentService.class);
-    private final MongoPostRepository postRepository;
-    private final MongoAccountRepository accountRepository;
+    private final CachedPostRepository postRepository;
+    private final CachedAccountRepository accountRepository;
 
-    public CommentService(MongoPostRepository postRepository, MongoAccountRepository accountRepository) {
+    public CommentService(CachedPostRepository postRepository, CachedAccountRepository accountRepository) {
         this.postRepository = postRepository;
         this.accountRepository = accountRepository;
     }

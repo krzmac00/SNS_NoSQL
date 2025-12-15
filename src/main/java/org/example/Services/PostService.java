@@ -2,9 +2,9 @@ package org.example.Services;
 
 import org.bson.types.ObjectId;
 import org.example.Entities.*;
-import org.example.Repositories.MongoAccountRepository;
-import org.example.Repositories.MongoBoardRepository;
-import org.example.Repositories.MongoPostRepository;
+import org.example.Repositories.Cached.CachedAccountRepository;
+import org.example.Repositories.Cached.CachedBoardRepository;
+import org.example.Repositories.Cached.CachedPostRepository;
 import org.example.Services.Interfaces.IPostService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,12 +15,12 @@ import java.util.Optional;
 
 public class PostService implements IPostService {
     private static final Logger logger = LoggerFactory.getLogger(PostService.class);
-    private final MongoPostRepository postRepository;
-    private final MongoAccountRepository accountRepository;
-    private final MongoBoardRepository boardRepository;
+    private final CachedPostRepository postRepository;
+    private final CachedAccountRepository accountRepository;
+    private final CachedBoardRepository boardRepository;
 
-    public PostService(MongoPostRepository postRepository, MongoAccountRepository accountRepository,
-                       MongoBoardRepository boardRepository) {
+    public PostService(CachedPostRepository postRepository, CachedAccountRepository accountRepository,
+                       CachedBoardRepository boardRepository) {
         this.postRepository = postRepository;
         this.accountRepository = accountRepository;
         this.boardRepository = boardRepository;
