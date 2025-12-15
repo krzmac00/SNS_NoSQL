@@ -2,10 +2,13 @@ package org.example.Entities;
 
 import org.bson.types.ObjectId;
 
+import java.time.Instant;
+
 public class Comment {
     private ObjectId id;
     private String content;
-    private ObjectId creatorId;
+    private Account creator;
+    private Instant createdAt;
     private int version;
 
     public Comment() {
@@ -13,11 +16,19 @@ public class Comment {
         this.version = 0;
     }
 
-    public Comment(String content, ObjectId creatorId) {
+    public Comment(String content, Account creator) {
         this.id = new ObjectId();
         this.content = content;
-        this.creatorId = creatorId;
+        this.creator = creator;
         this.version = 0;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
     }
 
     public ObjectId getId() {
@@ -36,12 +47,12 @@ public class Comment {
         this.content = content;
     }
 
-    public ObjectId getCreatorId() {
-        return creatorId;
+    public Account getCreator() {
+        return creator;
     }
 
-    public void setCreatorId(ObjectId creatorId) {
-        this.creatorId = creatorId;
+    public void setCreator(Account creator) {
+        this.creator = creator;
     }
 
     public int getVersion() {

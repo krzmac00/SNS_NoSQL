@@ -8,6 +8,8 @@ import com.mongodb.client.result.DeleteResult;
 import com.mongodb.client.result.UpdateResult;
 import org.bson.Document;
 import org.bson.types.ObjectId;
+import org.example.Entities.Account;
+import org.example.Entities.Board;
 import org.example.Entities.Comment;
 import org.example.Entities.Post;
 import org.example.Mappers.CommentMapper;
@@ -85,17 +87,17 @@ public class MongoPostRepository implements MongoRepository<Post> {
         return false;
     }
 
-    public List<Post> getByBoardId(ObjectId boardId) {
+    public List<Post> getByBoard(Board board) {
         List<Post> posts = new ArrayList<>();
-        for (Document doc : collection.find(Filters.eq("boardId", boardId))) {
+        for (Document doc : collection.find(Filters.eq("board._id", board.getId()))) {
             posts.add(PostMapper.fromDocument(doc));
         }
         return posts;
     }
 
-    public List<Post> getByCreatorId(ObjectId creatorId) {
+    public List<Post> getByCreator(Account creator) {
         List<Post> posts = new ArrayList<>();
-        for (Document doc : collection.find(Filters.eq("creatorId", creatorId))) {
+        for (Document doc : collection.find(Filters.eq("creator._id", creator.getId()))) {
             posts.add(PostMapper.fromDocument(doc));
         }
         return posts;
@@ -146,15 +148,15 @@ public class MongoPostRepository implements MongoRepository<Post> {
         return false;
     }
 
-    public boolean deleteByBoardId(ObjectId boardId) {
-        DeleteResult result = collection.deleteMany(Filters.eq("boardId", boardId));
-        logger.info("Deleted {} posts for board {}", result.getDeletedCount(), boardId);
+    public boolean deleteByBoard(Board board) {
+        DeleteResult result = collection.deleteMany(Filters.eq("board._id", board.getId()));
+        logger.info("Deleted {} posts for board {}", result.getDeletedCount(), board.getId());
         return result.getDeletedCount() > 0;
     }
 
-    public boolean deleteByCreatorId(ObjectId creatorId) {
-        DeleteResult result = collection.deleteMany(Filters.eq("creatorId", creatorId));
-        logger.info("Deleted {} posts for creator {}", result.getDeletedCount(), creatorId);
+    public boolean deleteByCreator(Account creator) {
+        DeleteResult result = collection.deleteMany(Filters.eq("creator._id", creator.getId()));
+        logger.info("Deleted {} posts for creator {}", result.getDeletedCount(), creator.getId());
         return result.getDeletedCount() > 0;
     }
 }

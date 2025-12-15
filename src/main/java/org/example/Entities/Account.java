@@ -2,6 +2,7 @@ package org.example.Entities;
 
 import org.bson.types.ObjectId;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -9,19 +10,26 @@ public abstract class Account {
     private ObjectId id;
     private String email;
     private String password;
+    private Instant createdAt;
     private int version;
-    private List<ObjectId> boardIds;
+    private final List<Board> boards = new ArrayList<>();
 
     public Account() {
-        this.boardIds = new ArrayList<>();
         this.version = 0;
     }
 
     public Account(String email, String password) {
         this.email = email;
         this.password = password;
-        this.boardIds = new ArrayList<>();
         this.version = 0;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
     }
 
     public abstract String getAccountType();
@@ -58,21 +66,24 @@ public abstract class Account {
         this.version = version;
     }
 
-    public List<ObjectId> getBoardIds() {
-        return boardIds;
+    public List<Board> getBoards() {
+        return boards;
     }
 
-    public void setBoardIds(List<ObjectId> boardIds) {
-        this.boardIds = boardIds;
-    }
-
-    public void addBoardId(ObjectId boardId) {
-        if (!this.boardIds.contains(boardId)) {
-            this.boardIds.add(boardId);
+    public void clearAndAddAllBoards(List<Board> boards) {
+        this.boards.clear();
+        if (boards != null) {
+            this.boards.addAll(boards);
         }
     }
 
-    public void removeBoardId(ObjectId boardId) {
-        this.boardIds.remove(boardId);
+    public void addBoard(Board board) {
+        if (this.boards.stream().noneMatch(b -> b.getId().equals(board.getId()))) {
+            this.boards.add(board);
+        }
+    }
+
+    public void removeBoard(ObjectId boardId) {
+        this.boards.removeIf(b -> b.getId().equals(boardId));
     }
 }

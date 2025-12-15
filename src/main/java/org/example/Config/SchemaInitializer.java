@@ -11,6 +11,46 @@ import org.slf4j.LoggerFactory;
 public class SchemaInitializer {
     private static final Logger logger = LoggerFactory.getLogger(SchemaInitializer.class);
 
+    // Embedded Account schema (shallow - without nested boards to avoid circular references)
+    private static Document getEmbeddedAccountSchema() {
+        return new Document()
+                .append("bsonType", "object")
+                .append("required", java.util.Arrays.asList("_id", "email", "password", "accountType", "version"))
+                .append("properties", new Document()
+                        .append("_id", new Document("bsonType", "objectId"))
+                        .append("email", new Document()
+                                .append("bsonType", "string")
+                                .append("pattern", "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"))
+                        .append("password", new Document()
+                                .append("bsonType", "string")
+                                .append("minLength", 6))
+                        .append("accountType", new Document()
+                                .append("enum", java.util.Arrays.asList("USER", "ADMIN")))
+                        .append("version", new Document()
+                                .append("bsonType", "int")
+                                .append("minimum", 0))
+                        .append("boards", new Document()
+                                .append("bsonType", "array")));
+    }
+
+    // Embedded Board schema (shallow - without nested members to avoid circular references)
+    private static Document getEmbeddedBoardSchema() {
+        return new Document()
+                .append("bsonType", "object")
+                .append("required", java.util.Arrays.asList("_id", "name", "version"))
+                .append("properties", new Document()
+                        .append("_id", new Document("bsonType", "objectId"))
+                        .append("name", new Document()
+                                .append("bsonType", "string")
+                                .append("minLength", 1)
+                                .append("maxLength", 100))
+                        .append("version", new Document()
+                                .append("bsonType", "int")
+                                .append("minimum", 0))
+                        .append("members", new Document()
+                                .append("bsonType", "array")));
+    }
+
     public static void initializeSchema(MongoDatabase database) {
         createAccountsCollection(database);
         createBoardsCollection(database);
@@ -38,9 +78,10 @@ public class SchemaInitializer {
                             .append("version", new Document()
                                     .append("bsonType", "int")
                                     .append("minimum", 0))
-                            .append("boardIds", new Document()
+                            .append("boards", new Document()
                                     .append("bsonType", "array")
-                                    .append("items", new Document("bsonType", "objectId")))));
+                                    .append("items", getEmbeddedBoardSchema())
+                                    .append("description", "Embedded board documents"))));
 
             ValidationOptions validationOptions = new ValidationOptions()
                     .validator(accountSchema)
@@ -80,9 +121,10 @@ public class SchemaInitializer {
                             .append("version", new Document()
                                     .append("bsonType", "int")
                                     .append("minimum", 0))
-                            .append("memberIds", new Document()
+                            .append("members", new Document()
                                     .append("bsonType", "array")
-                                    .append("items", new Document("bsonType", "objectId")))));
+                                    .append("items", getEmbeddedAccountSchema())
+                                    .append("description", "Embedded account documents"))));
 
             ValidationOptions validationOptions = new ValidationOptions()
                     .validator(boardSchema);
@@ -95,8 +137,8 @@ public class SchemaInitializer {
                 logger.info("Created boards collection with validation");
             }
 
-            database.getCollection("boards").createIndex(new Document("memberIds", 1));
-            logger.info("Created index on boards.memberIds");
+            database.getCollection("boards").createIndex(new Document("members._id", 1));
+            logger.info("Created index on boards.members._id");
 
         } catch (Exception e) {
             logger.warn("Boards collection may already exist: {}", e.getMessage());
@@ -107,26 +149,26 @@ public class SchemaInitializer {
         try {
             Document commentSchema = new Document()
                     .append("bsonType", "object")
-                    .append("required", java.util.Arrays.asList("_id", "content", "creatorId", "version"))
+                    .append("required", java.util.Arrays.asList("_id", "content", "creator", "version"))
                     .append("properties", new Document()
                             .append("_id", new Document("bsonType", "objectId"))
                             .append("content", new Document()
                                     .append("bsonType", "string")
                                     .append("minLength", 1))
-                            .append("creatorId", new Document("bsonType", "objectId"))
+                            .append("creator", getEmbeddedAccountSchema())
                             .append("version", new Document()
                                     .append("bsonType", "int")
                                     .append("minimum", 0)));
 
             Document postSchema = new Document("$jsonSchema", new Document()
                     .append("bsonType", "object")
-                    .append("required", java.util.Arrays.asList("content", "creatorId", "boardId", "version"))
+                    .append("required", java.util.Arrays.asList("content", "creator", "board", "version"))
                     .append("properties", new Document()
                             .append("content", new Document()
                                     .append("bsonType", "string")
                                     .append("minLength", 1))
-                            .append("creatorId", new Document("bsonType", "objectId"))
-                            .append("boardId", new Document("bsonType", "objectId"))
+                            .append("creator", getEmbeddedAccountSchema())
+                            .append("board", getEmbeddedBoardSchema())
                             .append("version", new Document()
                                     .append("bsonType", "int")
                                     .append("minimum", 0))
@@ -145,9 +187,9 @@ public class SchemaInitializer {
                 logger.info("Created posts collection with validation");
             }
 
-            database.getCollection("posts").createIndex(new Document("boardId", 1));
-            database.getCollection("posts").createIndex(new Document("creatorId", 1));
-            logger.info("Created indexes on posts.boardId and posts.creatorId");
+            database.getCollection("posts").createIndex(new Document("board._id", 1));
+            database.getCollection("posts").createIndex(new Document("creator._id", 1));
+            logger.info("Created indexes on posts.board._id and posts.creator._id");
 
         } catch (Exception e) {
             logger.warn("Posts collection may already exist: {}", e.getMessage());

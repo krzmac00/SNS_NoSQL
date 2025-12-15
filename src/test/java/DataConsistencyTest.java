@@ -1,5 +1,3 @@
-import com.mongodb.client.ClientSession;
-import org.bson.types.ObjectId;
 import org.example.Entities.*;
 import org.example.Repositories.MongoAccountRepository;
 import org.example.Repositories.MongoBoardRepository;
@@ -28,19 +26,19 @@ class DataConsistencyTest extends BaseMongoRepositoryTest {
         User user = new User("test@example.com", "password123");
         accountRepository.create(user);
 
-        Board board = new Board("Test Board");
+        Board board = new Board("Test Board", user);
         boardRepository.create(board);
 
         // Add member to board
-        boardRepository.addMember(board.getId(), user.getId());
-        accountRepository.addBoardToAccount(user.getId(), board.getId());
+        boardRepository.addMember(board.getId(), user);
+        accountRepository.addBoardToAccount(user.getId(), board);
 
         // Verify consistency
         Board retrievedBoard = boardRepository.getById(board.getId());
         Account retrievedAccount = accountRepository.getById(user.getId());
 
-        assertTrue(retrievedBoard.getMemberIds().contains(user.getId()));
-        assertTrue(retrievedAccount.getBoardIds().contains(board.getId()));
+        assertTrue(retrievedBoard.getMembers().stream().anyMatch(m -> m.getId().equals(user.getId())));
+        assertTrue(retrievedAccount.getBoards().stream().anyMatch(b -> b.getId().equals(board.getId())));
     }
 
     @Test
@@ -48,15 +46,15 @@ class DataConsistencyTest extends BaseMongoRepositoryTest {
         User user = new User("test@example.com", "password123");
         accountRepository.create(user);
 
-        Board board = new Board("Test Board");
+        Board board = new Board("Test Board", user);
         boardRepository.create(board);
 
-        Post post = new Post("Test content", user.getId(), board.getId());
+        Post post = new Post("Test content", user, board);
         postRepository.create(post);
 
         // Add comments
-        Comment comment1 = new Comment("Comment 1", user.getId());
-        Comment comment2 = new Comment("Comment 2", user.getId());
+        Comment comment1 = new Comment("Comment 1", user);
+        Comment comment2 = new Comment("Comment 2", user);
         postRepository.addComment(post.getId(), comment1);
         postRepository.addComment(post.getId(), comment2);
 
@@ -77,22 +75,22 @@ class DataConsistencyTest extends BaseMongoRepositoryTest {
         User user = new User("test@example.com", "password123");
         accountRepository.create(user);
 
-        Board board = new Board("Test Board");
+        Board board = new Board("Test Board", user);
         boardRepository.create(board);
 
-        Post post1 = new Post("Content 1", user.getId(), board.getId());
-        Post post2 = new Post("Content 2", user.getId(), board.getId());
+        Post post1 = new Post("Content 1", user, board);
+        Post post2 = new Post("Content 2", user, board);
         postRepository.create(post1);
         postRepository.create(post2);
 
         // Delete posts by creator
-        postRepository.deleteByCreatorId(user.getId());
+        postRepository.deleteByCreator(user);
 
         // Delete account
         accountRepository.delete(user.getId());
 
         // Verify cleanup
-        List<Post> userPosts = postRepository.getByCreatorId(user.getId());
+        List<Post> userPosts = postRepository.getByCreator(user);
         assertTrue(userPosts.isEmpty());
 
         Account deletedAccount = accountRepository.getById(user.getId());
@@ -128,23 +126,23 @@ class DataConsistencyTest extends BaseMongoRepositoryTest {
         User user = new User("test@example.com", "password123");
         accountRepository.create(user);
 
-        Board board = new Board("Test Board");
+        Board board = new Board("Test Board", user);
         boardRepository.create(board);
-        boardRepository.addMember(board.getId(), user.getId());
+        boardRepository.addMember(board.getId(), user);
 
-        Post post1 = new Post("Content 1", user.getId(), board.getId());
-        Post post2 = new Post("Content 2", user.getId(), board.getId());
+        Post post1 = new Post("Content 1", user, board);
+        Post post2 = new Post("Content 2", user, board);
         postRepository.create(post1);
         postRepository.create(post2);
 
         // Delete all posts in board
-        postRepository.deleteByBoardId(board.getId());
+        postRepository.deleteByBoard(board);
 
         // Delete board
         boardRepository.delete(board.getId());
 
         // Verify cleanup
-        List<Post> boardPosts = postRepository.getByBoardId(board.getId());
+        List<Post> boardPosts = postRepository.getByBoard(board);
         assertTrue(boardPosts.isEmpty());
 
         Board deletedBoard = boardRepository.getById(board.getId());
@@ -156,28 +154,28 @@ class DataConsistencyTest extends BaseMongoRepositoryTest {
         User user = new User("test@example.com", "password123");
         accountRepository.create(user);
 
-        Board board1 = new Board("Board 1");
-        Board board2 = new Board("Board 2");
-        Board board3 = new Board("Board 3");
+        Board board1 = new Board("Board 1", user);
+        Board board2 = new Board("Board 2", user);
+        Board board3 = new Board("Board 3", user);
         boardRepository.create(board1);
         boardRepository.create(board2);
         boardRepository.create(board3);
 
         // Add user to multiple boards
-        boardRepository.addMember(board1.getId(), user.getId());
-        boardRepository.addMember(board2.getId(), user.getId());
-        boardRepository.addMember(board3.getId(), user.getId());
+        boardRepository.addMember(board1.getId(), user);
+        boardRepository.addMember(board2.getId(), user);
+        boardRepository.addMember(board3.getId(), user);
 
-        accountRepository.addBoardToAccount(user.getId(), board1.getId());
-        accountRepository.addBoardToAccount(user.getId(), board2.getId());
-        accountRepository.addBoardToAccount(user.getId(), board3.getId());
+        accountRepository.addBoardToAccount(user.getId(), board1);
+        accountRepository.addBoardToAccount(user.getId(), board2);
+        accountRepository.addBoardToAccount(user.getId(), board3);
 
         // Verify user's board memberships
         Account retrievedUser = accountRepository.getById(user.getId());
-        assertEquals(3, retrievedUser.getBoardIds().size());
+        assertEquals(3, retrievedUser.getBoards().size());
 
         // Verify boards have the user
-        List<Board> userBoards = boardRepository.getBoardsByMemberId(user.getId());
+        List<Board> userBoards = boardRepository.getBoardsByMember(user);
         assertEquals(3, userBoards.size());
     }
 
@@ -188,19 +186,19 @@ class DataConsistencyTest extends BaseMongoRepositoryTest {
         accountRepository.create(user1);
         accountRepository.create(user2);
 
-        Board board = new Board("Test Board");
+        Board board = new Board("Test Board", user1);
         boardRepository.create(board);
 
-        Post post = new Post("Test content", user1.getId(), board.getId());
+        Post post = new Post("Test content", user1, board);
         postRepository.create(post);
 
-        Comment comment = new Comment("User 1's comment", user1.getId());
+        Comment comment = new Comment("User 1's comment", user1);
         postRepository.addComment(post.getId(), comment);
 
         // Verify comment ownership
         Post retrievedPost = postRepository.getById(post.getId());
         Comment retrievedComment = retrievedPost.getComments().get(0);
-        assertEquals(user1.getId(), retrievedComment.getCreatorId());
+        assertEquals(user1.getId(), retrievedComment.getCreator().getId());
     }
 
     @Test
@@ -208,20 +206,20 @@ class DataConsistencyTest extends BaseMongoRepositoryTest {
         User user = new User("test@example.com", "password123");
         accountRepository.create(user);
 
-        Board board = new Board("Test Board");
+        Board board = new Board("Test Board", user);
         boardRepository.create(board);
-        boardRepository.addMember(board.getId(), user.getId());
+        boardRepository.addMember(board.getId(), user);
 
-        Post post = new Post("Test content", user.getId(), board.getId());
+        Post post = new Post("Test content", user, board);
         postRepository.create(post);
 
         // Verify relationship
         Post retrievedPost = postRepository.getById(post.getId());
-        assertEquals(board.getId(), retrievedPost.getBoardId());
-        assertEquals(user.getId(), retrievedPost.getCreatorId());
+        assertEquals(board.getId(), retrievedPost.getBoard().getId());
+        assertEquals(user.getId(), retrievedPost.getCreator().getId());
 
         // Verify board's posts
-        List<Post> boardPosts = postRepository.getByBoardId(board.getId());
+        List<Post> boardPosts = postRepository.getByBoard(board);
         assertEquals(1, boardPosts.size());
         assertEquals(post.getId(), boardPosts.get(0).getId());
     }

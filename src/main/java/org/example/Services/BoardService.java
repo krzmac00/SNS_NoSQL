@@ -13,6 +13,7 @@ import org.example.Services.Interfaces.IBoardService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,12 +33,25 @@ public class BoardService implements IBoardService {
     }
 
     @Override
-    public Optional<Board> createBoard(String name) {
-        try {
-            Board board = new Board(name);
-            boardRepository.create(board);
-            logger.info("Created board with id: {}", board.getId());
-            return Optional.of(board);
+    public Optional<Board> createBoard(String name, ObjectId ownerId) {
+        try (ClientSession session = mongoClient.startSession()) {
+            return session.withTransaction(() -> {
+                Account owner = accountRepository.getById(ownerId);
+                if (owner == null) {
+                    logger.warn("Owner account with id {} not found", ownerId);
+                    return Optional.<Board>empty();
+                }
+
+                Board board = new Board(name, owner);
+                board.setCreatedAt(Instant.now());
+                board.addMember(owner);
+                boardRepository.create(board);
+
+                accountRepository.addBoardToAccount(ownerId, board);
+
+                logger.info("Created board with id: {} and owner: {}", board.getId(), ownerId);
+                return Optional.of(board);
+            });
         } catch (Exception e) {
             logger.error("Error creating board: {}", e.getMessage());
             return Optional.empty();
@@ -56,18 +70,20 @@ public class BoardService implements IBoardService {
                     return false;
                 }
 
-                if (!(account instanceof Admin) && !board.getMemberIds().contains(accountId)) {
+                boolean isMember = board.getMembers().stream()
+                        .anyMatch(m -> m.getId().equals(accountId));
+                if (!(account instanceof Admin) && !isMember) {
                     logger.warn("Account {} is not authorized to delete board {}", accountId, boardId);
                     return false;
                 }
 
-                // Remove board from all members' boardIds
-                for (ObjectId memberId : board.getMemberIds()) {
-                    accountRepository.removeBoardFromAccount(memberId, boardId);
+                // Remove board from all members' boards
+                for (Account member : board.getMembers()) {
+                    accountRepository.removeBoardFromAccount(member.getId(), boardId);
                 }
 
                 // Delete all posts in the board
-                postRepository.deleteByBoardId(boardId);
+                postRepository.deleteByBoard(board);
 
                 // Delete the board
                 boolean deleted = boardRepository.delete(boardId);
@@ -120,14 +136,16 @@ public class BoardService implements IBoardService {
                     return false;
                 }
 
-                if (board.getMemberIds().contains(accountId)) {
+                boolean isMember = board.getMembers().stream()
+                        .anyMatch(m -> m.getId().equals(accountId));
+                if (isMember) {
                     logger.warn("Account {} is already a member of board {}", accountId, boardId);
                     return false;
                 }
 
                 // Add to both sides
-                boardRepository.addMember(boardId, accountId);
-                accountRepository.addBoardToAccount(accountId, boardId);
+                boardRepository.addMember(boardId, account);
+                accountRepository.addBoardToAccount(accountId, board);
 
                 logger.info("Added account {} to board {}", accountId, boardId);
                 return true;
@@ -150,7 +168,9 @@ public class BoardService implements IBoardService {
                     return false;
                 }
 
-                if (!board.getMemberIds().contains(accountId)) {
+                boolean isMember = board.getMembers().stream()
+                        .anyMatch(m -> m.getId().equals(accountId));
+                if (!isMember) {
                     logger.warn("Account {} is not a member of board {}", accountId, boardId);
                     return false;
                 }

@@ -98,16 +98,16 @@ class ReplicaSetFailoverTest {
         accountRepository.create(user1);
         accountRepository.create(user2);
 
-        Board board = new Board("Test Board");
+        Board board = new Board("Test Board", user1);
         boardRepository.create(board);
 
-        boardRepository.addMember(board.getId(), user1.getId());
-        boardRepository.addMember(board.getId(), user2.getId());
+        boardRepository.addMember(board.getId(), user1);
+        boardRepository.addMember(board.getId(), user2);
 
         Board retrieved = boardRepository.getById(board.getId());
-        assertEquals(2, retrieved.getMemberIds().size());
-        assertTrue(retrieved.getMemberIds().contains(user1.getId()));
-        assertTrue(retrieved.getMemberIds().contains(user2.getId()));
+        assertEquals(2, retrieved.getMembers().size());
+        assertTrue(retrieved.getMembers().stream().anyMatch(m -> m.getId().equals(user1.getId())));
+        assertTrue(retrieved.getMembers().stream().anyMatch(m -> m.getId().equals(user2.getId())));
     }
 
     @Test
@@ -131,7 +131,6 @@ class ReplicaSetFailoverTest {
     @Test
     @Order(5)
     void testRetryableWrites_TransientFailure() {
-        // Test that retryable writes are configured
         User user = new User("retry-test@example.com", "password123");
 
         for (int i = 0; i < 5; i++) {
@@ -149,7 +148,6 @@ class ReplicaSetFailoverTest {
         User user = new User("preference-test@example.com", "password123");
         accountRepository.create(user);
 
-        // Multiple reads should succeed even if primary is slightly delayed
         for (int i = 0; i < 10; i++) {
             var retrieved = accountRepository.getById(user.getId());
             assertNotNull(retrieved);

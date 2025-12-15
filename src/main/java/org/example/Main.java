@@ -1,7 +1,6 @@
 package org.example;
 
 import com.mongodb.client.MongoDatabase;
-import org.bson.types.ObjectId;
 import org.example.Config.MongoDBConnectionManager;
 import org.example.Entities.*;
 import org.example.Repositories.MongoAccountRepository;
@@ -49,11 +48,14 @@ public class Main {
         List<Board> boards = new ArrayList<>();
         String[] boardNames = {"General Discussion", "Tech Talk", "Random", "Announcements", "Help & Support"};
 
-        for (String name : boardNames) {
-            Board board = new Board(name);
+        for (int i = 0; i < boardNames.length; i++) {
+            Account owner = accounts.get(i % accounts.size());
+            Board board = new Board(boardNames[i], owner);
+            board.addMember(owner);
             boardRepository.create(board);
+            accountRepository.addBoardToAccount(owner.getId(), board);
             boards.add(board);
-            System.out.println("Created board: " + board.getName());
+            System.out.println("Created board: " + board.getName() + " (owner: " + owner.getEmail() + ")");
         }
 
         Random random = new Random(42);
@@ -68,15 +70,15 @@ public class Main {
                 assignedBoards.add(boardIndex);
 
                 Board board = boards.get(boardIndex);
-                board.addMemberId(account.getId());
-                account.addBoardId(board.getId());
+                board.addMember(account);
+                account.addBoard(board);
             }
             accountRepository.update(account);
         }
 
         for (Board board : boards) {
             boardRepository.update(board);
-            System.out.println("Board '" + board.getName() + "' has " + board.getMemberIds().size() + " members");
+            System.out.println("Board '" + board.getName() + "' has " + board.getMembers().size() + " members");
         }
 
         List<Post> posts = new ArrayList<>();
@@ -100,10 +102,10 @@ public class Main {
 
         for (int i = 0; i < 15; i++) {
             Board board = boards.get(i % boards.size());
-            List<ObjectId> memberIds = board.getMemberIds();
-            ObjectId creatorId = memberIds.get(random.nextInt(memberIds.size()));
+            List<Account> members = board.getMembers();
+            Account creator = members.get(random.nextInt(members.size()));
 
-            Post post = new Post(postContents[i], creatorId, board.getId());
+            Post post = new Post(postContents[i], creator, board);
             postRepository.create(post);
             posts.add(post);
             System.out.println("Created post in '" + board.getName() + "': " + postContents[i].substring(0, Math.min(30, postContents[i].length())) + "...");
@@ -145,9 +147,9 @@ public class Main {
         int commentIndex = 0;
         for (int i = 0; i < 30; i++) {
             Post post = posts.get(i % posts.size());
-            ObjectId creatorId = accounts.get(random.nextInt(accounts.size())).getId();
+            Account creator = accounts.get(random.nextInt(accounts.size()));
 
-            Comment comment = new Comment(commentContents[commentIndex], creatorId);
+            Comment comment = new Comment(commentContents[commentIndex], creator);
             postRepository.addComment(post.getId(), comment);
             System.out.println("Added comment to post: " + commentContents[commentIndex].substring(0, Math.min(20, commentContents[commentIndex].length())) + "...");
 

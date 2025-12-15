@@ -10,7 +10,9 @@ import com.mongodb.client.result.UpdateResult;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.example.Entities.Account;
+import org.example.Entities.Board;
 import org.example.Mappers.AccountMapper;
+import org.example.Mappers.BoardMapper;
 import org.example.Repositories.Interfaces.MongoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,6 +67,10 @@ public class MongoAccountRepository implements MongoRepository<Account> {
     @Override
     public boolean update(Account account) {
         int currentVersion = account.getVersion();
+        List<Document> boardDocs = new ArrayList<>();
+        for (Board board : account.getBoards()) {
+            boardDocs.add(BoardMapper.toDocumentShallow(board));
+        }
         UpdateResult result = collection.updateOne(
                 Filters.and(
                         Filters.eq("_id", account.getId()),
@@ -73,7 +79,7 @@ public class MongoAccountRepository implements MongoRepository<Account> {
                 Updates.combine(
                         Updates.set("email", account.getEmail()),
                         Updates.set("password", account.getPassword()),
-                        Updates.set("boardIds", account.getBoardIds()),
+                        Updates.set("boards", boardDocs),
                         Updates.inc("version", 1)
                 )
         );
@@ -98,10 +104,13 @@ public class MongoAccountRepository implements MongoRepository<Account> {
         return false;
     }
 
-    public boolean addBoardToAccount(ObjectId accountId, ObjectId boardId) {
+    public boolean addBoardToAccount(ObjectId accountId, Board board) {
         UpdateResult result = collection.updateOne(
-                Filters.eq("_id", accountId),
-                Updates.addToSet("boardIds", boardId)
+                Filters.and(
+                        Filters.eq("_id", accountId),
+                        Filters.not(Filters.elemMatch("boards", Filters.eq("_id", board.getId())))
+                ),
+                Updates.push("boards", BoardMapper.toDocumentShallow(board))
         );
         return result.getModifiedCount() > 0;
     }
@@ -109,7 +118,7 @@ public class MongoAccountRepository implements MongoRepository<Account> {
     public boolean removeBoardFromAccount(ObjectId accountId, ObjectId boardId) {
         UpdateResult result = collection.updateOne(
                 Filters.eq("_id", accountId),
-                Updates.pull("boardIds", boardId)
+                Updates.pull("boards", new Document("_id", boardId))
         );
         return result.getModifiedCount() > 0;
     }

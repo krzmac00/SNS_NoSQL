@@ -10,6 +10,7 @@ import org.example.Services.Interfaces.ICommentService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Instant;
 import java.util.Optional;
 
 public class CommentService implements ICommentService {
@@ -33,7 +34,8 @@ public class CommentService implements ICommentService {
                 return Optional.empty();
             }
 
-            Comment comment = new Comment(content, accountId);
+            Comment comment = new Comment(content, account);
+            comment.setCreatedAt(Instant.now());
             boolean added = postRepository.addComment(postId, comment);
 
             if (added) {
@@ -69,7 +71,7 @@ public class CommentService implements ICommentService {
             }
 
             Comment comment = commentOpt.get();
-            if (!comment.getCreatorId().equals(accountId)) {
+            if (!comment.getCreator().getId().equals(accountId)) {
                 logger.warn("Account {} is not the creator of comment {}", accountId, commentId);
                 return false;
             }
@@ -107,7 +109,7 @@ public class CommentService implements ICommentService {
             }
 
             Comment comment = commentOpt.get();
-            if (!comment.getCreatorId().equals(accountId)) {
+            if (!comment.getCreator().getId().equals(accountId)) {
                 logger.warn("Account {} is not the creator of comment {}", accountId, commentId);
                 return false;
             }

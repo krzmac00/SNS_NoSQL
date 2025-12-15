@@ -29,7 +29,7 @@ class SchemaValidationTest extends BaseMongoRepositoryTest {
                 .append("password", "password123")
                 .append("accountType", "USER")
                 .append("version", 0)
-                .append("boardIds", java.util.List.of());
+                .append("boards", java.util.List.of());
 
         assertThrows(MongoWriteException.class, () ->
                 database.getCollection("accounts").insertOne(invalidDoc));
@@ -42,7 +42,7 @@ class SchemaValidationTest extends BaseMongoRepositoryTest {
                 .append("password", "short")
                 .append("accountType", "USER")
                 .append("version", 0)
-                .append("boardIds", java.util.List.of());
+                .append("boards", java.util.List.of());
 
         assertThrows(MongoWriteException.class, () ->
                 database.getCollection("accounts").insertOne(invalidDoc));
@@ -55,7 +55,7 @@ class SchemaValidationTest extends BaseMongoRepositoryTest {
                 .append("password", "password123")
                 .append("accountType", "INVALID")
                 .append("version", 0)
-                .append("boardIds", java.util.List.of());
+                .append("boards", java.util.List.of());
 
         assertThrows(MongoWriteException.class, () ->
                 database.getCollection("accounts").insertOne(invalidDoc));
@@ -66,10 +66,31 @@ class SchemaValidationTest extends BaseMongoRepositoryTest {
         User user = new User("test@example.com", "password123");
         accountRepository.create(user);
 
+        Document creatorDoc = new Document()
+                .append("_id", user.getId())
+                .append("email", user.getEmail())
+                .append("password", user.getPassword())
+                .append("accountType", "USER")
+                .append("version", 0)
+                .append("boards", java.util.List.of());
+        Document ownerDoc = new Document()
+                .append("_id", new ObjectId())
+                .append("email", "emptypostowner@example.com")
+                .append("password", "password123")
+                .append("accountType", "USER")
+                .append("version", 0)
+                .append("boards", java.util.List.of());
+        Document boardDoc = new Document()
+                .append("_id", new ObjectId())
+                .append("name", "Test Board")
+                .append("owner", ownerDoc)
+                .append("version", 0)
+                .append("members", java.util.List.of());
+
         Document invalidDoc = new Document()
                 .append("content", "")
-                .append("creatorId", user.getId())
-                .append("boardId", new ObjectId())
+                .append("creator", creatorDoc)
+                .append("board", boardDoc)
                 .append("version", 0)
                 .append("comments", java.util.List.of());
 
@@ -79,10 +100,18 @@ class SchemaValidationTest extends BaseMongoRepositoryTest {
 
     @Test
     void testCreateBoard_EmptyName_Rejected() {
+        Document ownerDoc = new Document()
+                .append("_id", new ObjectId())
+                .append("email", "owner@example.com")
+                .append("password", "password123")
+                .append("accountType", "USER")
+                .append("version", 0)
+                .append("boards", java.util.List.of());
         Document invalidDoc = new Document()
                 .append("name", "")
+                .append("owner", ownerDoc)
                 .append("version", 0)
-                .append("memberIds", java.util.List.of());
+                .append("members", java.util.List.of());
 
         assertThrows(MongoWriteException.class, () ->
                 database.getCollection("boards").insertOne(invalidDoc));
@@ -105,7 +134,7 @@ class SchemaValidationTest extends BaseMongoRepositoryTest {
                 .append("password", "password123")
                 .append("accountType", "USER")
                 .append("version", 0)
-                .append("boardIds", java.util.List.of());
+                .append("boards", java.util.List.of());
 
         assertDoesNotThrow(() ->
                 database.getCollection("accounts").insertOne(validDoc));
@@ -113,10 +142,18 @@ class SchemaValidationTest extends BaseMongoRepositoryTest {
 
     @Test
     void testValidBoard_Accepted() {
+        Document ownerDoc = new Document()
+                .append("_id", new ObjectId())
+                .append("email", "boardowner@example.com")
+                .append("password", "password123")
+                .append("accountType", "USER")
+                .append("version", 0)
+                .append("boards", java.util.List.of());
         Document validDoc = new Document()
                 .append("name", "Valid Board Name")
+                .append("owner", ownerDoc)
                 .append("version", 0)
-                .append("memberIds", java.util.List.of());
+                .append("members", java.util.List.of());
 
         assertDoesNotThrow(() ->
                 database.getCollection("boards").insertOne(validDoc));
@@ -124,10 +161,31 @@ class SchemaValidationTest extends BaseMongoRepositoryTest {
 
     @Test
     void testValidPost_Accepted() {
+        Document creatorDoc = new Document()
+                .append("_id", new ObjectId())
+                .append("email", "creator@example.com")
+                .append("password", "password123")
+                .append("accountType", "USER")
+                .append("version", 0)
+                .append("boards", java.util.List.of());
+        Document ownerDoc = new Document()
+                .append("_id", new ObjectId())
+                .append("email", "postboardowner@example.com")
+                .append("password", "password123")
+                .append("accountType", "USER")
+                .append("version", 0)
+                .append("boards", java.util.List.of());
+        Document boardDoc = new Document()
+                .append("_id", new ObjectId())
+                .append("name", "Test Board")
+                .append("owner", ownerDoc)
+                .append("version", 0)
+                .append("members", java.util.List.of());
+
         Document validDoc = new Document()
                 .append("content", "Valid content")
-                .append("creatorId", new ObjectId())
-                .append("boardId", new ObjectId())
+                .append("creator", creatorDoc)
+                .append("board", boardDoc)
                 .append("version", 0)
                 .append("comments", java.util.List.of());
 

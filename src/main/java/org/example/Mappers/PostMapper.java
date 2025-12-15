@@ -4,7 +4,9 @@ import org.bson.Document;
 import org.example.Entities.Comment;
 import org.example.Entities.Post;
 
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 public class PostMapper {
@@ -22,8 +24,9 @@ public class PostMapper {
             commentDocs.add(CommentMapper.toDocument(comment));
         }
         doc.append("content", post.getContent())
-           .append("creatorId", post.getCreatorId())
-           .append("boardId", post.getBoardId())
+           .append("creator", AccountMapper.toDocumentShallow(post.getCreator()))
+           .append("board", BoardMapper.toDocumentShallow(post.getBoard()))
+           .append("createdAt", post.getCreatedAt() != null ? Date.from(post.getCreatedAt()) : null)
            .append("version", post.getVersion())
            .append("comments", commentDocs);
         return doc;
@@ -36,8 +39,10 @@ public class PostMapper {
         Post post = new Post();
         post.setId(doc.getObjectId("_id"));
         post.setContent(doc.getString("content"));
-        post.setCreatorId(doc.getObjectId("creatorId"));
-        post.setBoardId(doc.getObjectId("boardId"));
+        post.setCreator(AccountMapper.fromDocumentShallow(doc.get("creator", Document.class)));
+        post.setBoard(BoardMapper.fromDocumentShallow(doc.get("board", Document.class)));
+        Date createdAtDate = doc.getDate("createdAt");
+        post.setCreatedAt(createdAtDate != null ? createdAtDate.toInstant() : null);
         post.setVersion(doc.getInteger("version", 0));
 
         List<Document> commentDocs = doc.getList("comments", Document.class);
@@ -47,7 +52,7 @@ public class PostMapper {
                 comments.add(CommentMapper.fromDocument(commentDoc));
             }
         }
-        post.setComments(comments);
+        post.clearAndAddAllComments(comments);
         return post;
     }
 }

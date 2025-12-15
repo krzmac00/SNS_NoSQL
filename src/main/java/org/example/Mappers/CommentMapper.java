@@ -3,6 +3,8 @@ package org.example.Mappers;
 import org.bson.Document;
 import org.example.Entities.Comment;
 
+import java.util.Date;
+
 public class CommentMapper {
 
     public static Document toDocument(Comment comment) {
@@ -12,7 +14,8 @@ public class CommentMapper {
         Document doc = new Document();
         doc.append("_id", comment.getId())
            .append("content", comment.getContent())
-           .append("creatorId", comment.getCreatorId())
+           .append("creator", AccountMapper.toDocumentShallow(comment.getCreator()))
+           .append("createdAt", comment.getCreatedAt() != null ? Date.from(comment.getCreatedAt()) : null)
            .append("version", comment.getVersion());
         return doc;
     }
@@ -24,7 +27,9 @@ public class CommentMapper {
         Comment comment = new Comment();
         comment.setId(doc.getObjectId("_id"));
         comment.setContent(doc.getString("content"));
-        comment.setCreatorId(doc.getObjectId("creatorId"));
+        comment.setCreator(AccountMapper.fromDocumentShallow(doc.get("creator", Document.class)));
+        Date createdAtDate = doc.getDate("createdAt");
+        comment.setCreatedAt(createdAtDate != null ? createdAtDate.toInstant() : null);
         comment.setVersion(doc.getInteger("version", 0));
         return comment;
     }

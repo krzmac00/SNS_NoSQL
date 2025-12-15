@@ -1,3 +1,58 @@
+// Embedded Account schema (shallow - without nested boards)
+const embeddedAccountSchema = {
+  bsonType: "object",
+  required: ["_id", "email", "password", "accountType", "version"],
+  properties: {
+    _id: { bsonType: "objectId" },
+    email: {
+      bsonType: "string",
+      pattern: "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+    },
+    password: {
+      bsonType: "string",
+      minLength: 6
+    },
+    accountType: {
+      enum: ["USER", "ADMIN"]
+    },
+    createdAt: {
+      bsonType: "date"
+    },
+    version: {
+      bsonType: "int",
+      minimum: 0
+    },
+    boards: {
+      bsonType: "array"
+    }
+  }
+};
+
+// Embedded Board schema (shallow - without nested members)
+const embeddedBoardSchema = {
+  bsonType: "object",
+  required: ["_id", "name", "owner", "version"],
+  properties: {
+    _id: { bsonType: "objectId" },
+    name: {
+      bsonType: "string",
+      minLength: 1,
+      maxLength: 100
+    },
+    owner: embeddedAccountSchema,
+    createdAt: {
+      bsonType: "date"
+    },
+    version: {
+      bsonType: "int",
+      minimum: 0
+    },
+    members: {
+      bsonType: "array"
+    }
+  }
+};
+
 // Accounts
 db.createCollection("accounts", {
   validator: {
@@ -19,13 +74,18 @@ db.createCollection("accounts", {
           enum: ["USER", "ADMIN"],
           description: "Must be USER or ADMIN"
         },
+        createdAt: {
+          bsonType: "date",
+          description: "Account creation timestamp"
+        },
         version: {
           bsonType: "int",
           minimum: 0
         },
-        boardIds: {
+        boards: {
           bsonType: "array",
-          items: { bsonType: "objectId" }
+          items: embeddedBoardSchema,
+          description: "Embedded board documents"
         }
       }
     }
@@ -41,20 +101,51 @@ db.createCollection("boards", {
   validator: {
     $jsonSchema: {
       bsonType: "object",
-      required: ["name", "version"],
+      required: ["name", "owner", "version"],
       properties: {
         name: {
           bsonType: "string",
           minLength: 1,
           maxLength: 100
         },
+        owner: {
+          bsonType: "object",
+          required: ["_id", "email", "password", "accountType", "version"],
+          properties: {
+            _id: { bsonType: "objectId" },
+            email: {
+              bsonType: "string",
+              pattern: "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+            },
+            password: {
+              bsonType: "string",
+              minLength: 6
+            },
+            accountType: {
+              enum: ["USER", "ADMIN"]
+            },
+            createdAt: {
+              bsonType: "date"
+            },
+            version: {
+              bsonType: "int",
+              minimum: 0
+            }
+          },
+          description: "The owner of the board"
+        },
+        createdAt: {
+          bsonType: "date",
+          description: "Board creation timestamp"
+        },
         version: {
           bsonType: "int",
           minimum: 0
         },
-        memberIds: {
+        members: {
           bsonType: "array",
-          items: { bsonType: "objectId" }
+          items: embeddedAccountSchema,
+          description: "Embedded account documents"
         }
       }
     }
@@ -66,14 +157,18 @@ db.createCollection("posts", {
   validator: {
     $jsonSchema: {
       bsonType: "object",
-      required: ["content", "creatorId", "boardId", "version"],
+      required: ["content", "creator", "board", "version"],
       properties: {
         content: {
           bsonType: "string",
           minLength: 1
         },
-        creatorId: { bsonType: "objectId" },
-        boardId: { bsonType: "objectId" },
+        creator: embeddedAccountSchema,
+        board: embeddedBoardSchema,
+        createdAt: {
+          bsonType: "date",
+          description: "Post creation timestamp"
+        },
         version: {
           bsonType: "int",
           minimum: 0
@@ -82,14 +177,18 @@ db.createCollection("posts", {
           bsonType: "array",
           items: {
             bsonType: "object",
-            required: ["_id", "content", "creatorId", "version"],
+            required: ["_id", "content", "creator", "version"],
             properties: {
               _id: { bsonType: "objectId" },
               content: {
                 bsonType: "string",
                 minLength: 1
               },
-              creatorId: { bsonType: "objectId" },
+              creator: embeddedAccountSchema,
+              createdAt: {
+                bsonType: "date",
+                description: "Comment creation timestamp"
+              },
               version: {
                 bsonType: "int",
                 minimum: 0
@@ -103,6 +202,6 @@ db.createCollection("posts", {
 });
 
 // Indexes
-db.posts.createIndex({ "boardId": 1 });
-db.posts.createIndex({ "creatorId": 1 });
-db.boards.createIndex({ "memberIds": 1 });
+db.posts.createIndex({ "board._id": 1 });
+db.posts.createIndex({ "creator._id": 1 });
+db.boards.createIndex({ "members._id": 1 });

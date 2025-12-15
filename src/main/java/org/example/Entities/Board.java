@@ -2,24 +2,42 @@ package org.example.Entities;
 
 import org.bson.types.ObjectId;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
 public class Board {
     private ObjectId id;
     private String name;
+    private Account owner;
+    private Instant createdAt;
     private int version;
-    private List<ObjectId> memberIds;
+    private final List<Account> members = new ArrayList<>();
 
     public Board() {
-        this.memberIds = new ArrayList<>();
         this.version = 0;
     }
 
-    public Board(String name) {
+    public Board(String name, Account owner) {
         this.name = name;
-        this.memberIds = new ArrayList<>();
+        this.owner = owner;
         this.version = 0;
+    }
+
+    public Account getOwner() {
+        return owner;
+    }
+
+    public void setOwner(Account owner) {
+        this.owner = owner;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
     }
 
     public ObjectId getId() {
@@ -46,21 +64,24 @@ public class Board {
         this.version = version;
     }
 
-    public List<ObjectId> getMemberIds() {
-        return memberIds;
+    public List<Account> getMembers() {
+        return members;
     }
 
-    public void setMemberIds(List<ObjectId> memberIds) {
-        this.memberIds = memberIds;
-    }
-
-    public void addMemberId(ObjectId memberId) {
-        if (!this.memberIds.contains(memberId)) {
-            this.memberIds.add(memberId);
+    public void clearAndAddAllMembers(List<Account> members) {
+        this.members.clear();
+        if (members != null) {
+            this.members.addAll(members);
         }
     }
 
-    public void removeMemberId(ObjectId memberId) {
-        this.memberIds.remove(memberId);
+    public void addMember(Account member) {
+        if (this.members.stream().noneMatch(m -> m.getId().equals(member.getId()))) {
+            this.members.add(member);
+        }
+    }
+
+    public void removeMember(ObjectId memberId) {
+        this.members.removeIf(m -> m.getId().equals(memberId));
     }
 }

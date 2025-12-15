@@ -11,6 +11,7 @@ import org.example.Services.Interfaces.IPostService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,12 +39,15 @@ public class PostService implements IPostService {
                 return Optional.empty();
             }
 
-            if (!board.getMemberIds().contains(accountId)) {
+            boolean isMember = board.getMembers().stream()
+                    .anyMatch(m -> m.getId().equals(accountId));
+            if (!isMember) {
                 logger.warn("Account {} is not a member of board {}", accountId, boardId);
                 return Optional.empty();
             }
 
-            Post post = new Post(content, accountId, boardId);
+            Post post = new Post(content, account, board);
+            post.setCreatedAt(Instant.now());
             postRepository.create(post);
             logger.info("Created post with id: {}", post.getId());
             return Optional.of(post);
@@ -64,7 +68,7 @@ public class PostService implements IPostService {
                 return false;
             }
 
-            if (!post.getCreatorId().equals(accountId)) {
+            if (!post.getCreator().getId().equals(accountId)) {
                 logger.warn("Account {} is not the creator of post {}", accountId, postId);
                 return false;
             }
@@ -91,7 +95,7 @@ public class PostService implements IPostService {
                 return false;
             }
 
-            if (!existingPost.getCreatorId().equals(accountId)) {
+            if (!existingPost.getCreator().getId().equals(accountId)) {
                 logger.warn("Account {} is not the creator of post {}", accountId, post.getId());
                 return false;
             }
@@ -116,11 +120,19 @@ public class PostService implements IPostService {
 
     @Override
     public List<Post> getPostsByBoardId(ObjectId boardId) {
-        return postRepository.getByBoardId(boardId);
+        Board board = boardRepository.getById(boardId);
+        if (board == null) {
+            return List.of();
+        }
+        return postRepository.getByBoard(board);
     }
 
     @Override
     public List<Post> getPostsByCreatorId(ObjectId creatorId) {
-        return postRepository.getByCreatorId(creatorId);
+        Account creator = accountRepository.getById(creatorId);
+        if (creator == null) {
+            return List.of();
+        }
+        return postRepository.getByCreator(creator);
     }
 }

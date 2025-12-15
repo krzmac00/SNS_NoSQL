@@ -12,7 +12,7 @@ services:
     networks:
       - mongo-cluster
     healthcheck:
-      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')" ]
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')", "--port", "27017"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -28,7 +28,7 @@ services:
     networks:
       - mongo-cluster
     healthcheck:
-      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')", "--port", "27018" ]
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')", "--port", "27018"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -44,7 +44,7 @@ services:
     networks:
       - mongo-cluster
     healthcheck:
-      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')", "--port", "27019" ]
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')", "--port", "27019"]
       interval: 10s
       timeout: 5s
       retries: 5

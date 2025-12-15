@@ -140,7 +140,7 @@ class MongoAccountRepositoryTest extends BaseMongoRepositoryTest {
         assertEquals("password123", doc.getString("password"));
         assertEquals("USER", doc.getString("accountType"));
         assertEquals(0, doc.getInteger("version"));
-        assertNotNull(doc.getList("boardIds", ObjectId.class));
+        assertNotNull(doc.getList("boards", Document.class));
     }
 
     @Test
@@ -151,7 +151,7 @@ class MongoAccountRepositoryTest extends BaseMongoRepositoryTest {
                 .append("password", "password123")
                 .append("accountType", "USER")
                 .append("version", 0)
-                .append("boardIds", List.of());
+                .append("boards", List.of());
 
         Account account = AccountMapper.fromDocument(doc);
 
@@ -179,7 +179,7 @@ class MongoAccountRepositoryTest extends BaseMongoRepositoryTest {
                 .append("password", "password123")
                 .append("accountType", "ADMIN")
                 .append("version", 0)
-                .append("boardIds", List.of());
+                .append("boards", List.of());
 
         Account account = AccountMapper.fromDocument(doc);
 

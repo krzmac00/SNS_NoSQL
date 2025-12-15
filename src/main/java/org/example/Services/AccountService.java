@@ -11,6 +11,7 @@ import org.example.Services.Interfaces.IAccountService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,6 +35,7 @@ public class AccountService implements IAccountService {
                 }
 
                 Account account = isAdmin ? new Admin(email, password) : new User(email, password);
+                account.setCreatedAt(Instant.now());
                 accountRepository.create(account);
                 logger.info("Created {} account with id: {}", isAdmin ? "admin" : "user", account.getId());
                 return Optional.of(account);

@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface IBoardService {
-    Optional<Board> createBoard(String name);
+    Optional<Board> createBoard(String name, ObjectId ownerId);
     boolean deleteBoard(ObjectId boardId, ObjectId accountId);
     boolean updateBoard(Board board);
     Optional<Board> getBoardById(ObjectId boardId);
