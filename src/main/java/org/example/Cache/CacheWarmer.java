@@ -33,15 +33,15 @@ public class CacheWarmer {
             // Get all boards from MongoDB (bypasses cache)
             List<Board> allBoards = boardRepository.getMongoRepository().getAll();
 
-            // Sort by member count (descending) and take top 100
+            // Take TOP_BOARDS_LIMIT by member count
             List<Board> topBoards = allBoards.stream()
                     .sorted(Comparator.comparing(b -> b.getMembers().size(), Comparator.reverseOrder()))
                     .limit(TOP_BOARDS_LIMIT)
-                    .collect(Collectors.toList());
+                    .toList();
 
             logger.info("Found {} boards, warming top {} by member count", allBoards.size(), topBoards.size());
 
-            // Warm each board (this will populate cache)
+            // Warm each board
             for (Board board : topBoards) {
                 try {
                     boardRepository.getById(board.getId());

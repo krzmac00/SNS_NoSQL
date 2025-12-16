@@ -4,9 +4,7 @@ import org.bson.types.ObjectId;
 
 public final class CacheKeyBuilder {
 
-    private CacheKeyBuilder() {
-        // Utility class
-    }
+    private CacheKeyBuilder() {}
 
     // Account keys
     public static String accountById(ObjectId id) {

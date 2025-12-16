@@ -79,7 +79,9 @@ services:
   redis-master:
     image: redis/redis-stack:latest
     container_name: redis-master
-    network_mode: host
+    ports:
+      - "6379:6379"
+      - "8001:8001"
     command: >
       redis-server
       --port 6379
@@ -93,6 +95,8 @@ services:
       --save 60 10000
     volumes:
       - redis_master_data:/data
+    networks:
+      - redis-cluster
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "-p", "6379", "ping"]
@@ -104,12 +108,14 @@ services:
   redis-replica-1:
     image: redis/redis-stack:latest
     container_name: redis-replica-1
-    network_mode: host
+    ports:
+      - "6380:6379"
+      - "8002:8001"
     command: >
       sh -c "sleep 5 &&
       redis-server
-      --port 6380
-      --replicaof 127.0.0.1 6379
+      --port 6379
+      --replicaof redis-master 6379
       --maxmemory 512mb
       --maxmemory-policy allkeys-lfu
       --bind 0.0.0.0
@@ -118,6 +124,8 @@ services:
       --appendonly yes"
     volumes:
       - redis_replica1_data:/data
+    networks:
+      - redis-cluster
     restart: unless-stopped
     depends_on:
       redis-master:
@@ -127,12 +135,14 @@ services:
   redis-replica-2:
     image: redis/redis-stack:latest
     container_name: redis-replica-2
-    network_mode: host
+    ports:
+      - "6381:6379"
+      - "8003:8001"
     command: >
       sh -c "sleep 5 &&
       redis-server
-      --port 6381
-      --replicaof 127.0.0.1 6379
+      --port 6379
+      --replicaof redis-master 6379
       --maxmemory 512mb
       --maxmemory-policy allkeys-lfu
       --bind 0.0.0.0
@@ -141,6 +151,8 @@ services:
       --appendonly yes"
     volumes:
       - redis_replica2_data:/data
+    networks:
+      - redis-cluster
     restart: unless-stopped
     depends_on:
       redis-master:
@@ -150,22 +162,25 @@ services:
   redis-sentinel-1:
     image: redis:7.2-alpine
     container_name: redis-sentinel-1
-    network_mode: host
+    ports:
+      - "26379:26379"
     command:
       - sh
       - -c
       - |
         sleep 15
         printf "port 26379\n\
-        sentinel monitor mymaster 127.0.0.1 6379 2\n\
+        sentinel monitor mymaster redis-master 6379 2\n\
         sentinel down-after-milliseconds mymaster 5000\n\
         sentinel parallel-syncs mymaster 1\n\
         sentinel failover-timeout mymaster 10000\n\
         bind 0.0.0.0\n\
         protected-mode no\n\
-        sentinel announce-ip 192.168.18.59\n\
-        sentinel announce-port 26379\n" > /tmp/sentinel.conf
+        sentinel resolve-hostnames yes\n\
+        sentinel announce-hostnames yes\n" > /tmp/sentinel.conf
         redis-sentinel /tmp/sentinel.conf
+    networks:
+      - redis-cluster
     restart: unless-stopped
     depends_on:
       - redis-master
@@ -176,22 +191,25 @@ services:
   redis-sentinel-2:
     image: redis:7.2-alpine
     container_name: redis-sentinel-2
-    network_mode: host
+    ports:
+      - "26380:26379"
     command:
       - sh
       - -c
       - |
         sleep 15
-        printf "port 26380\n\
-        sentinel monitor mymaster 127.0.0.1 6379 2\n\
+        printf "port 26379\n\
+        sentinel monitor mymaster redis-master 6379 2\n\
         sentinel down-after-milliseconds mymaster 5000\n\
         sentinel parallel-syncs mymaster 1\n\
         sentinel failover-timeout mymaster 10000\n\
         bind 0.0.0.0\n\
         protected-mode no\n\
-        sentinel announce-ip 192.168.18.59\n\
-        sentinel announce-port 26380\n" > /tmp/sentinel.conf
+        sentinel resolve-hostnames yes\n\
+        sentinel announce-hostnames yes\n" > /tmp/sentinel.conf
         redis-sentinel /tmp/sentinel.conf
+    networks:
+      - redis-cluster
     restart: unless-stopped
     depends_on:
       - redis-master
@@ -202,22 +220,25 @@ services:
   redis-sentinel-3:
     image: redis:7.2-alpine
     container_name: redis-sentinel-3
-    network_mode: host
+    ports:
+      - "26381:26379"
     command:
       - sh
       - -c
       - |
         sleep 15
-        printf "port 26381\n\
-        sentinel monitor mymaster 127.0.0.1 6379 2\n\
+        printf "port 26379\n\
+        sentinel monitor mymaster redis-master 6379 2\n\
         sentinel down-after-milliseconds mymaster 5000\n\
         sentinel parallel-syncs mymaster 1\n\
         sentinel failover-timeout mymaster 10000\n\
         bind 0.0.0.0\n\
         protected-mode no\n\
-        sentinel announce-ip 192.168.18.59\n\
-        sentinel announce-port 26381\n" > /tmp/sentinel.conf
+        sentinel resolve-hostnames yes\n\
+        sentinel announce-hostnames yes\n" > /tmp/sentinel.conf
         redis-sentinel /tmp/sentinel.conf
+    networks:
+      - redis-cluster
     restart: unless-stopped
     depends_on:
       - redis-master
@@ -234,4 +255,6 @@ volumes:
 
 networks:
   mongo-cluster:
+    driver: bridge
+  redis-cluster:
     driver: bridge
