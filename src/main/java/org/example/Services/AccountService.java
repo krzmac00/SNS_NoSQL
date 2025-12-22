@@ -6,7 +6,7 @@ import org.bson.types.ObjectId;
 import org.example.Entities.Account;
 import org.example.Entities.Admin;
 import org.example.Entities.User;
-import org.example.Repositories.MongoAccountRepository;
+import org.example.Repositories.Interfaces.IAccountRepository;
 import org.example.Services.Interfaces.IAccountService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,10 +17,10 @@ import java.util.Optional;
 
 public class AccountService implements IAccountService {
     private static final Logger logger = LoggerFactory.getLogger(AccountService.class);
-    private final MongoAccountRepository accountRepository;
+    private final IAccountRepository accountRepository;
     private final MongoClient mongoClient;
 
-    public AccountService(MongoAccountRepository accountRepository, MongoClient mongoClient) {
+    public AccountService(IAccountRepository accountRepository, MongoClient mongoClient) {
         this.accountRepository = accountRepository;
         this.mongoClient = mongoClient;
     }

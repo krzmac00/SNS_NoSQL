@@ -1,11 +1,19 @@
 package org.example;
 
 import com.mongodb.client.MongoDatabase;
+import org.example.Cache.RedisJsonOperations;
 import org.example.Config.MongoDBConnectionManager;
+import org.example.Config.RedisConnectionManager;
 import org.example.Entities.*;
-import org.example.Repositories.MongoAccountRepository;
-import org.example.Repositories.MongoBoardRepository;
-import org.example.Repositories.MongoPostRepository;
+import org.example.Repositories.Cached.CachedAccountRepository;
+import org.example.Repositories.Cached.CachedBoardRepository;
+import org.example.Repositories.Cached.CachedPostRepository;
+import org.example.Repositories.Interfaces.IAccountRepository;
+import org.example.Repositories.Interfaces.IBoardRepository;
+import org.example.Repositories.Interfaces.IPostRepository;
+import org.example.Repositories.Mongo.MongoAccountRepository;
+import org.example.Repositories.Mongo.MongoBoardRepository;
+import org.example.Repositories.Mongo.MongoPostRepository;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -19,12 +27,23 @@ public class Main {
     public static void main(String[] args) {
         System.out.println("Starting services...");
 
-        MongoDBConnectionManager connectionManager = MongoDBConnectionManager.getInstance();
-        MongoDatabase database = connectionManager.getDatabase();
+        // MongoDB setup
+        MongoDBConnectionManager mongoConnectionManager = MongoDBConnectionManager.getInstance();
+        MongoDatabase database = mongoConnectionManager.getDatabase();
 
-        MongoAccountRepository accountRepository = new MongoAccountRepository(database);
-        MongoBoardRepository boardRepository = new MongoBoardRepository(database);
-        MongoPostRepository postRepository = new MongoPostRepository(database);
+        // Redis setup
+        RedisConnectionManager redisConnectionManager = RedisConnectionManager.getInstance();
+        RedisJsonOperations redisOps = new RedisJsonOperations(redisConnectionManager);
+
+        // Create base Mongo repositories
+        MongoAccountRepository mongoAccountRepo = new MongoAccountRepository(database);
+        MongoBoardRepository mongoBoardRepo = new MongoBoardRepository(database);
+        MongoPostRepository mongoPostRepo = new MongoPostRepository(database);
+
+        // Wrap with cached decorators
+        IAccountRepository accountRepository = new CachedAccountRepository(mongoAccountRepo, redisOps);
+        IBoardRepository boardRepository = new CachedBoardRepository(mongoBoardRepo, redisOps);
+        IPostRepository postRepository = new CachedPostRepository(mongoPostRepo, redisOps);
 
         System.out.println("Populating database with sample data...");
 
@@ -178,7 +197,12 @@ public class Main {
         database.getCollection("accounts").drop();
         System.out.println("All collections cleared.");
 
-        connectionManager.close();
+        // Clear Redis cache
+        redisOps.deleteByPattern("sns:*");
+        System.out.println("Redis cache cleared.");
+
+        mongoConnectionManager.close();
+        redisConnectionManager.close();
         System.out.println("Application finished.");
     }
 }

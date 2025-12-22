@@ -1,4 +1,4 @@
-package org.example.Repositories;
+package org.example.Repositories.Mongo;
 
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
@@ -15,6 +15,7 @@ import org.example.Mappers.AccountSnapshotMapper;
 import org.example.Mappers.BoardMapper;
 import org.example.Mappers.BoardMemberMapper;
 import org.example.Mappers.PostMapper;
+import org.example.Repositories.Interfaces.IBoardRepository;
 import org.example.Repositories.Interfaces.MongoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,7 +23,7 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MongoBoardRepository implements MongoRepository<Board> {
+public class MongoBoardRepository implements MongoRepository<Board>, IBoardRepository {
     private static final Logger logger = LoggerFactory.getLogger(MongoBoardRepository.class);
     private static final String COLLECTION_NAME = "boards";
     private final MongoCollection<Document> collection;

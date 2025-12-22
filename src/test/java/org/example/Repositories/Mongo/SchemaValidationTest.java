@@ -1,10 +1,9 @@
+package org.example.Repositories.Mongo;
+
 import com.mongodb.MongoWriteException;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.example.Entities.User;
-import org.example.Repositories.MongoAccountRepository;
-import org.example.Repositories.MongoBoardRepository;
-import org.example.Repositories.MongoPostRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

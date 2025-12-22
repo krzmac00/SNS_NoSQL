@@ -1,11 +1,10 @@
+package org.example.Repositories.Mongo;
+
 import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.example.Entities.*;
 import org.example.Mappers.CommentMapper;
 import org.example.Mappers.PostMapper;
-import org.example.Repositories.MongoAccountRepository;
-import org.example.Repositories.MongoBoardRepository;
-import org.example.Repositories.MongoPostRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

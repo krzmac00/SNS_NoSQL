@@ -50,7 +50,7 @@ services:
       timeout: 5s
       retries: 5
 
-  mongoinit:
+  mongoInit:
     image: mongo:8.0
     container_name: mongoinit
     networks:
@@ -79,18 +79,20 @@ services:
   redis-master:
     image: redis/redis-stack:latest
     container_name: redis-master
-    network_mode: host
-    command: >
-      redis-server
-      --port 6379
-      --maxmemory 512mb
-      --maxmemory-policy allkeys-lfu
-      --bind 0.0.0.0
-      --protected-mode no
-      --appendonly yes
-      --save 900 1
-      --save 300 10
-      --save 60 10000
+    ports:
+      - "6379:6379"
+      - "8001:8001"
+    environment:
+      REDIS_ARGS: >-
+        --port 6379
+        --maxmemory 512mb
+        --maxmemory-policy allkeys-lfu
+        --bind 0.0.0.0
+        --protected-mode no
+        --appendonly yes
+        --save 900 1
+        --save 300 10
+        --save 60 10000
     volumes:
       - redis_master_data:/data
     restart: unless-stopped

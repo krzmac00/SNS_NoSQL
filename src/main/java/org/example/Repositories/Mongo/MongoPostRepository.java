@@ -1,4 +1,4 @@
-package org.example.Repositories;
+package org.example.Repositories.Mongo;
 
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
@@ -14,6 +14,7 @@ import org.example.Entities.Comment;
 import org.example.Entities.Post;
 import org.example.Mappers.CommentMapper;
 import org.example.Mappers.PostMapper;
+import org.example.Repositories.Interfaces.IPostRepository;
 import org.example.Repositories.Interfaces.MongoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,7 +22,7 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MongoPostRepository implements MongoRepository<Post> {
+public class MongoPostRepository implements MongoRepository<Post>, IPostRepository {
     private static final Logger logger = LoggerFactory.getLogger(MongoPostRepository.class);
     private static final String COLLECTION_NAME = "posts";
     private final MongoCollection<Document> collection;

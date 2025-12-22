@@ -1,3 +1,5 @@
+package org.example.Repositories.Mongo;
+
 import com.mongodb.MongoClientSettings;
 import com.mongodb.ReadPreference;
 import com.mongodb.WriteConcern;
@@ -6,8 +8,6 @@ import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoDatabase;
 import org.example.Config.SchemaInitializer;
 import org.example.Entities.*;
-import org.example.Repositories.MongoAccountRepository;
-import org.example.Repositories.MongoBoardRepository;
 import org.junit.jupiter.api.*;
 
 import java.io.IOException;

@@ -1,4 +1,4 @@
-package org.example.Repositories;
+package org.example.Repositories.Mongo;
 
 import com.mongodb.MongoWriteException;
 import com.mongodb.client.MongoCollection;
@@ -11,6 +11,7 @@ import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.example.Entities.Account;
 import org.example.Mappers.AccountMapper;
+import org.example.Repositories.Interfaces.IAccountRepository;
 import org.example.Repositories.Interfaces.MongoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,7 +19,7 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MongoAccountRepository implements MongoRepository<Account> {
+public class MongoAccountRepository implements MongoRepository<Account>, IAccountRepository {
     private static final Logger logger = LoggerFactory.getLogger(MongoAccountRepository.class);
     private static final String COLLECTION_NAME = "accounts";
     private final MongoCollection<Document> collection;

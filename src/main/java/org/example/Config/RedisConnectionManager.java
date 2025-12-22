@@ -15,6 +15,7 @@ public class RedisConnectionManager {
     private static RedisConnectionManager instance;
     private final JedisPool jedisPool;
     private final JedisSentinelPool jedisSentinelPool;
+    private final JedisPooled jedisPooled;
     private final boolean useSentinel;
     private final String readStrategy;
 
@@ -33,15 +34,46 @@ public class RedisConnectionManager {
         if (useSentinel) {
             this.jedisSentinelPool = buildSentinelPool(properties, poolConfig);
             this.jedisPool = null;
+            this.jedisPooled = null; // Sentinel mode doesn't use JedisPooled
             logger.info("Redis Sentinel connection established. Master: {}",
                     properties.getProperty("redis.sentinelMaster"));
         } else {
             this.jedisPool = buildDirectPool(properties, poolConfig);
             this.jedisSentinelPool = null;
+            ConnectionPoolConfig connectionPoolConfig = buildConnectionPoolConfig(properties);
+            this.jedisPooled = buildJedisPooled(properties, connectionPoolConfig);
             logger.info("Redis direct connection established. Host: {}:{}",
                     properties.getProperty("redis.host"),
                     properties.getProperty("redis.port"));
         }
+    }
+
+    private JedisPooled buildJedisPooled(Properties properties, ConnectionPoolConfig poolConfig) {
+        String host = properties.getProperty("redis.host");
+        int port = Integer.parseInt(properties.getProperty("redis.port", "6379"));
+        String password = properties.getProperty("redis.password");
+
+        HostAndPort hostAndPort = new HostAndPort(host, port);
+        JedisClientConfig clientConfig = DefaultJedisClientConfig.builder()
+                .password(password != null && !password.isEmpty() ? password : null)
+                .build();
+
+        return new JedisPooled(hostAndPort, clientConfig, poolConfig);
+    }
+
+    private ConnectionPoolConfig buildConnectionPoolConfig(Properties properties) {
+        ConnectionPoolConfig poolConfig = new ConnectionPoolConfig();
+        poolConfig.setMaxTotal(Integer.parseInt(properties.getProperty("redis.maxTotal", "50")));
+        poolConfig.setMaxIdle(Integer.parseInt(properties.getProperty("redis.maxIdle", "10")));
+        poolConfig.setMinIdle(Integer.parseInt(properties.getProperty("redis.minIdle", "5")));
+        poolConfig.setTestOnBorrow(Boolean.parseBoolean(properties.getProperty("redis.testOnBorrow", "true")));
+        poolConfig.setTestOnReturn(Boolean.parseBoolean(properties.getProperty("redis.testOnReturn", "false")));
+        poolConfig.setTestWhileIdle(Boolean.parseBoolean(properties.getProperty("redis.testWhileIdle", "true")));
+        poolConfig.setMinEvictableIdleTime(Duration.ofSeconds(60));
+        poolConfig.setTimeBetweenEvictionRuns(Duration.ofSeconds(30));
+        poolConfig.setNumTestsPerEvictionRun(3);
+        poolConfig.setBlockWhenExhausted(true);
+        return poolConfig;
     }
 
     private Properties loadProperties(String fileName) {
@@ -216,6 +248,9 @@ public class RedisConnectionManager {
         if (jedisSentinelPool != null && !jedisSentinelPool.isClosed()) {
             jedisSentinelPool.close();
         }
+        if (jedisPooled != null) {
+            jedisPooled.close();
+        }
         logger.info("Redis connection manager closed");
     }
 
@@ -225,5 +260,13 @@ public class RedisConnectionManager {
 
     public String getReadStrategy() {
         return readStrategy;
+    }
+
+    /**
+     * Get the JedisPooled instance for JSON operations.
+     * Returns null if using Sentinel mode.
+     */
+    public JedisPooled getJedisPooled() {
+        return jedisPooled;
     }
 }
