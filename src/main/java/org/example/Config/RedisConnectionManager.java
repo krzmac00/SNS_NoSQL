@@ -10,7 +10,7 @@ import java.time.Duration;
 import java.util.*;
 import java.util.stream.Collectors;
 
-public class RedisConnectionManager {
+public class RedisConnectionManager implements IRedisConnectionProvider {
     private static final Logger logger = LoggerFactory.getLogger(RedisConnectionManager.class);
     private static RedisConnectionManager instance;
     private final JedisPool jedisPool;
@@ -210,6 +210,7 @@ public class RedisConnectionManager {
     /**
      * Check if Redis is healthy and reachable.
      */
+    @Override
     public boolean isHealthy() {
         try (Jedis jedis = getConnection()) {
             String response = jedis.ping();
@@ -266,6 +267,7 @@ public class RedisConnectionManager {
      * Get the JedisPooled instance for JSON operations.
      * Returns null if using Sentinel mode.
      */
+    @Override
     public JedisPooled getJedisPooled() {
         return jedisPooled;
     }

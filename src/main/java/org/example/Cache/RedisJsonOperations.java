@@ -1,6 +1,6 @@
 package org.example.Cache;
 
-import org.example.Config.RedisConnectionManager;
+import org.example.Config.IRedisConnectionProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import redis.clients.jedis.JedisPooled;
@@ -16,14 +16,14 @@ public class RedisJsonOperations {
     private static final long DEFAULT_TTL_SECONDS = 3600;
     private static final Path2 ROOT_PATH = Path2.ROOT_PATH;
 
-    private final RedisConnectionManager connectionManager;
+    private final IRedisConnectionProvider connectionProvider;
 
-    public RedisJsonOperations(RedisConnectionManager connectionManager) {
-        this.connectionManager = connectionManager;
+    public RedisJsonOperations(IRedisConnectionProvider connectionProvider) {
+        this.connectionProvider = connectionProvider;
     }
 
     private JedisPooled getJedis() {
-        JedisPooled jedis = connectionManager.getJedisPooled();
+        JedisPooled jedis = connectionProvider.getJedisPooled();
         if (jedis == null) {
             throw new IllegalStateException("JedisPooled not available (Sentinel mode not supported for JSON operations)");
         }
@@ -188,7 +188,7 @@ public class RedisJsonOperations {
     }
 
     public boolean isAvailable() {
-        return connectionManager.isHealthy();
+        return connectionProvider.isHealthy();
     }
 
     public long getDefaultTtl() {

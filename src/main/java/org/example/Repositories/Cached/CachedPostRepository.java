@@ -1,12 +1,17 @@
 package org.example.Repositories.Cached;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import org.bson.types.ObjectId;
 import org.example.Cache.CacheKeyBuilder;
+import org.example.Cache.JsonSerializer;
 import org.example.Cache.RedisJsonOperations;
 import org.example.Entities.Account;
 import org.example.Entities.Board;
 import org.example.Entities.Comment;
 import org.example.Entities.Post;
+import org.example.Repositories.Interfaces.IAccountRepository;
+import org.example.Repositories.Interfaces.IBoardRepository;
+import org.example.Repositories.Interfaces.IPostJsonRepository;
 import org.example.Repositories.Interfaces.IPostRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,12 +19,14 @@ import org.slf4j.LoggerFactory;
 import java.util.List;
 import java.util.Optional;
 
-public class CachedPostRepository implements IPostRepository {
+public class CachedPostRepository implements IPostRepository, IPostJsonRepository {
     private static final Logger logger = LoggerFactory.getLogger(CachedPostRepository.class);
 
     private final IPostRepository delegate;
     private final RedisJsonOperations redis;
     private final long ttlSeconds;
+    private IBoardRepository boardRepository;
+    private IAccountRepository accountRepository;
 
     public CachedPostRepository(IPostRepository delegate, RedisJsonOperations redis) {
         this(delegate, redis, 1800); // 30 min default for posts
@@ -29,6 +36,14 @@ public class CachedPostRepository implements IPostRepository {
         this.delegate = delegate;
         this.redis = redis;
         this.ttlSeconds = ttlSeconds;
+    }
+
+    public void setBoardRepository(IBoardRepository boardRepository) {
+        this.boardRepository = boardRepository;
+    }
+
+    public void setAccountRepository(IAccountRepository accountRepository) {
+        this.accountRepository = accountRepository;
     }
 
     @Override
@@ -205,5 +220,117 @@ public class CachedPostRepository implements IPostRepository {
 
     private void refreshCache(ObjectId postId) {
         redis.jsonDel(CacheKeyBuilder.postById(postId));
+    }
+
+    // IPostJsonRepository implementation
+
+    @Override
+    public Optional<String> getByIdAsJson(ObjectId id) {
+        String key = CacheKeyBuilder.postById(id);
+
+        Optional<String> cached = redis.jsonGetRaw(key);
+        if (cached.isPresent()) {
+            logger.debug("Raw JSON cache HIT for post {}", id);
+            return cached;
+        }
+
+        logger.debug("Raw JSON cache MISS for post {}", id);
+        Post post = delegate.getById(id);
+        if (post == null) {
+            return Optional.empty();
+        }
+
+        redis.jsonSet(key, post);
+        return redis.jsonGetRaw(key);
+    }
+
+    @Override
+    public String getAllAsJson() {
+        List<Post> posts = delegate.getAll();
+
+        for (Post post : posts) {
+            String key = CacheKeyBuilder.postById(post.getId());
+            redis.jsonSet(key, post);
+        }
+
+        try {
+            return JsonSerializer.serialize(posts);
+        } catch (JsonProcessingException e) {
+            logger.error("Failed to serialize posts list: {}", e.getMessage());
+            return "[]";
+        }
+    }
+
+    @Override
+    public String getByBoardAsJson(ObjectId boardId) {
+        if (boardRepository == null) {
+            logger.warn("Board repository not set, cannot get posts by board as JSON");
+            return "[]";
+        }
+
+        Board board = boardRepository.getById(boardId);
+        if (board == null) {
+            return "[]";
+        }
+
+        List<Post> posts = delegate.getByBoard(board);
+
+        for (Post post : posts) {
+            String key = CacheKeyBuilder.postById(post.getId());
+            redis.jsonSet(key, post);
+        }
+
+        try {
+            return JsonSerializer.serialize(posts);
+        } catch (JsonProcessingException e) {
+            logger.error("Failed to serialize posts by board: {}", e.getMessage());
+            return "[]";
+        }
+    }
+
+    @Override
+    public String getByCreatorAsJson(ObjectId creatorId) {
+        if (accountRepository == null) {
+            logger.warn("Account repository not set, cannot get posts by creator as JSON");
+            return "[]";
+        }
+
+        Account creator = accountRepository.getById(creatorId);
+        if (creator == null) {
+            return "[]";
+        }
+
+        List<Post> posts = delegate.getByCreator(creator);
+
+        for (Post post : posts) {
+            String key = CacheKeyBuilder.postById(post.getId());
+            redis.jsonSet(key, post);
+        }
+
+        try {
+            return JsonSerializer.serialize(posts);
+        } catch (JsonProcessingException e) {
+            logger.error("Failed to serialize posts by creator: {}", e.getMessage());
+            return "[]";
+        }
+    }
+
+    @Override
+    public Optional<String> getCommentsAsJson(ObjectId postId) {
+        String key = CacheKeyBuilder.postById(postId);
+
+        Optional<String> cached = redis.jsonGetRaw(key, "$.comments");
+        if (cached.isPresent()) {
+            logger.debug("Raw JSON cache HIT for post comments {}", postId);
+            return cached;
+        }
+
+        Post post = delegate.getById(postId);
+        if (post == null) {
+            return Optional.empty();
+        }
+
+        redis.jsonSet(key, post);
+        return redis.jsonGetRaw(key, "$.comments");
     }
 }
