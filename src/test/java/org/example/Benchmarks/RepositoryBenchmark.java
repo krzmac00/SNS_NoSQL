@@ -44,14 +44,14 @@ import java.util.concurrent.TimeUnit;
 @Fork(1)
 public class RepositoryBenchmark {
 
-    // MongoDB components
+    // MongoDB
     private MongoClient mongoClient;
     private MongoDatabase database;
     private MongoAccountRepository mongoAccountRepository;
     private MongoBoardRepository mongoBoardRepository;
     private MongoPostRepository mongoPostRepository;
 
-    // Redis components
+    // Redis
     private JedisPooled jedisPooled;
     private RedisJsonOperations redisJsonOperations;
 
@@ -60,10 +60,15 @@ public class RepositoryBenchmark {
     private CachedBoardRepository cachedBoardRepository;
     private CachedPostRepository cachedPostRepository;
 
-    // Test data IDs
+    // Test data
     private ObjectId testAccountId;
     private ObjectId testBoardId;
     private ObjectId testPostId;
+
+    // Pre-cached JSON strings for pure Redis GET benchmark
+    private String accountCacheKey;
+    private String boardCacheKey;
+    private String postCacheKey;
 
     @Setup(Level.Trial)
     public void setup() {
@@ -71,6 +76,22 @@ public class RepositoryBenchmark {
         setupRedis();
         setupRepositories();
         createTestData();
+        prepopulateCache();
+    }
+
+    private void prepopulateCache() {
+        // Pre-populate cache once for cache hit benchmarks
+        accountCacheKey = CacheKeyBuilder.accountById(testAccountId);
+        boardCacheKey = CacheKeyBuilder.boardById(testBoardId);
+        postCacheKey = CacheKeyBuilder.postById(testPostId);
+
+        Account account = mongoAccountRepository.getById(testAccountId);
+        Board board = mongoBoardRepository.getById(testBoardId);
+        Post post = mongoPostRepository.getById(testPostId);
+
+        if (account != null) redisJsonOperations.jsonSet(accountCacheKey, account, 3600);
+        if (board != null) redisJsonOperations.jsonSet(boardCacheKey, board, 3600);
+        if (post != null) redisJsonOperations.jsonSet(postCacheKey, post, 3600);
     }
 
     @TearDown(Level.Trial)
@@ -92,11 +113,10 @@ public class RepositoryBenchmark {
         mongoClient = MongoClients.create(connectionUri);
         database = mongoClient.getDatabase(databaseName);
 
-        // Ensure schema is initialized
         try {
             SchemaInitializer.initializeSchema(database);
         } catch (Exception e) {
-            // Schema may already exist
+            throw new RuntimeException(e.getMessage());
         }
     }
 
@@ -174,12 +194,9 @@ public class RepositoryBenchmark {
     }
 
     private void cleanupTestData() {
-        // Clean up Redis
         if (redisJsonOperations != null) {
             redisJsonOperations.deleteByPattern("sns:*");
         }
-
-        // Clean up MongoDB test data
         if (mongoPostRepository != null && testPostId != null) {
             mongoPostRepository.delete(testPostId);
         }
@@ -204,34 +221,32 @@ public class RepositoryBenchmark {
         return properties;
     }
 
+
     // ==================== ACCOUNT BENCHMARKS ====================
 
     /**
-     * Benchmark: Cache HIT - Account already in Redis cache
-     * Uses getByIdAsJson which returns raw JSON directly from Redis
+     * Cache HIT: Data is pre-populated in Redis (no exists() check)
+     * Pure Redis JSON.GET operation
      */
     @Benchmark
     public String accountGetById_CacheHit() {
-        // Ensure data is in cache before benchmark iteration
-        ensureAccountCached();
         Optional<String> result = cachedAccountRepository.getByIdAsJson(testAccountId);
         return result.orElse("");
     }
 
     /**
-     * Benchmark: Cache MISS - Account NOT in Redis, fetched from MongoDB then cached
-     * Uses getByIdAsJson after invalidating the cache entry
+     * Cache MISS: Fetch from MongoDB when not in cache (includes cache write)
+     * Note: Invalidation is part of the measured operation to simulate real cache miss flow
      */
     @Benchmark
     public String accountGetById_CacheMiss() {
-        // Invalidate cache before each iteration to simulate cache miss
         invalidateAccountCache();
         Optional<String> result = cachedAccountRepository.getByIdAsJson(testAccountId);
         return result.orElse("");
     }
 
     /**
-     * Benchmark: Direct MongoDB retrieval (no cache) with JSON serialization
+     * Direct MongoDB: No cache involved, serialize result to JSON
      */
     @Benchmark
     public String accountGetById_DirectMongo() throws JsonProcessingException {
@@ -239,21 +254,25 @@ public class RepositoryBenchmark {
         return account != null ? JsonSerializer.serialize(account) : "";
     }
 
-    // ==================== BOARD BENCHMARKS ====================
-
     /**
-     * Benchmark: Cache HIT - Board already in Redis cache
+     * Pure Redis GET: Direct jedis call without repository abstraction
+     * This isolates Redis performance from repository overhead
      */
     @Benchmark
+    public String accountGetById_PureRedis() {
+        Object result = jedisPooled.jsonGet(accountCacheKey);
+        return result != null ? result.toString() : "";
+    }
+
+
+    // ==================== BOARD BENCHMARKS ====================
+
+    @Benchmark
     public String boardGetById_CacheHit() {
-        ensureBoardCached();
         Optional<String> result = cachedBoardRepository.getByIdAsJson(testBoardId);
         return result.orElse("");
     }
 
-    /**
-     * Benchmark: Cache MISS - Board NOT in Redis, fetched from MongoDB then cached
-     */
     @Benchmark
     public String boardGetById_CacheMiss() {
         invalidateBoardCache();
@@ -261,30 +280,27 @@ public class RepositoryBenchmark {
         return result.orElse("");
     }
 
-    /**
-     * Benchmark: Direct MongoDB retrieval with JSON serialization
-     */
     @Benchmark
     public String boardGetById_DirectMongo() throws JsonProcessingException {
         Board board = mongoBoardRepository.getById(testBoardId);
         return board != null ? JsonSerializer.serialize(board) : "";
     }
 
+    @Benchmark
+    public String boardGetById_PureRedis() {
+        Object result = jedisPooled.jsonGet(boardCacheKey);
+        return result != null ? result.toString() : "";
+    }
+
+
     // ==================== POST BENCHMARKS ====================
 
-    /**
-     * Benchmark: Cache HIT - Post already in Redis cache
-     */
     @Benchmark
     public String postGetById_CacheHit() {
-        ensurePostCached();
         Optional<String> result = cachedPostRepository.getByIdAsJson(testPostId);
         return result.orElse("");
     }
 
-    /**
-     * Benchmark: Cache MISS - Post NOT in Redis, fetched from MongoDB then cached
-     */
     @Benchmark
     public String postGetById_CacheMiss() {
         invalidatePostCache();
@@ -292,63 +308,47 @@ public class RepositoryBenchmark {
         return result.orElse("");
     }
 
-    /**
-     * Benchmark: Direct MongoDB retrieval with JSON serialization
-     */
     @Benchmark
     public String postGetById_DirectMongo() throws JsonProcessingException {
         Post post = mongoPostRepository.getById(testPostId);
         return post != null ? JsonSerializer.serialize(post) : "";
     }
 
+    @Benchmark
+    public String postGetById_PureRedis() {
+        Object result = jedisPooled.jsonGet(postCacheKey);
+        return result != null ? result.toString() : "";
+    }
+
     // ==================== HELPER METHODS ====================
 
-    private void ensureAccountCached() {
-        String key = CacheKeyBuilder.accountById(testAccountId);
-        if (!redisJsonOperations.exists(key)) {
-            Account account = mongoAccountRepository.getById(testAccountId);
-            if (account != null) {
-                redisJsonOperations.jsonSet(key, account, 3600);
-            }
-        }
-    }
-
     private void invalidateAccountCache() {
-        String key = CacheKeyBuilder.accountById(testAccountId);
-        redisJsonOperations.jsonDel(key);
-    }
-
-    private void ensureBoardCached() {
-        String key = CacheKeyBuilder.boardById(testBoardId);
-        if (!redisJsonOperations.exists(key)) {
-            Board board = mongoBoardRepository.getById(testBoardId);
-            if (board != null) {
-                redisJsonOperations.jsonSet(key, board, 3600);
-            }
-        }
+        redisJsonOperations.jsonDel(accountCacheKey);
     }
 
     private void invalidateBoardCache() {
-        String key = CacheKeyBuilder.boardById(testBoardId);
-        redisJsonOperations.jsonDel(key);
-    }
-
-    private void ensurePostCached() {
-        String key = CacheKeyBuilder.postById(testPostId);
-        if (!redisJsonOperations.exists(key)) {
-            Post post = mongoPostRepository.getById(testPostId);
-            if (post != null) {
-                redisJsonOperations.jsonSet(key, post, 3600);
-            }
-        }
+        redisJsonOperations.jsonDel(boardCacheKey);
     }
 
     private void invalidatePostCache() {
-        String key = CacheKeyBuilder.postById(testPostId);
-        redisJsonOperations.jsonDel(key);
+        redisJsonOperations.jsonDel(postCacheKey);
     }
 
-    // ==================== MAIN METHOD TO RUN BENCHMARKS ====================
+    private void repopulateAccountCache() {
+        Account account = mongoAccountRepository.getById(testAccountId);
+        if (account != null) redisJsonOperations.jsonSet(accountCacheKey, account, 3600);
+    }
+
+    private void repopulateBoardCache() {
+        Board board = mongoBoardRepository.getById(testBoardId);
+        if (board != null) redisJsonOperations.jsonSet(boardCacheKey, board, 3600);
+    }
+
+    private void repopulatePostCache() {
+        Post post = mongoPostRepository.getById(testPostId);
+        if (post != null) redisJsonOperations.jsonSet(postCacheKey, post, 3600);
+    }
+
 
     public static void main(String[] args) throws RunnerException {
         Options opt = new OptionsBuilder()

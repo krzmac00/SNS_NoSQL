@@ -1,0 +1,664 @@
+[
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.example.Benchmarks.RepositoryBenchmark.accountGetById_CacheHit",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "C:\\Java\\jdk-24\\bin\\java.exe",
+        "jvmArgs" : [
+            "-javaagent:C:\\Users\\Krzys\\AppData\\Local\\Programs\\IntelliJ IDEA Ultimate\\lib\\idea_rt.jar=60889",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Dsun.stderr.encoding=UTF-8"
+        ],
+        "jdkVersion" : "24",
+        "vmName" : "Java HotSpot(TM) 64-Bit Server VM",
+        "vmVersion" : "24+36-3646",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "primaryMetric" : {
+            "score" : 1190.7397962093867,
+            "scoreError" : 97.63021089555859,
+            "scoreConfidence" : [
+                1093.1095853138281,
+                1288.3700071049452
+            ],
+            "scorePercentiles" : {
+                "0.0" : 1154.8539792387544,
+                "50.0" : 1204.777376654633,
+                "90.0" : 1213.694909090909,
+                "95.0" : 1213.694909090909,
+                "99.0" : 1213.694909090909,
+                "99.9" : 1213.694909090909,
+                "99.99" : 1213.694909090909,
+                "99.999" : 1213.694909090909,
+                "99.9999" : 1213.694909090909,
+                "100.0" : 1213.694909090909
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    1206.9039806996382,
+                    1154.8539792387544,
+                    1213.694909090909,
+                    1173.4687353629977,
+                    1204.777376654633
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.example.Benchmarks.RepositoryBenchmark.accountGetById_CacheMiss",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "C:\\Java\\jdk-24\\bin\\java.exe",
+        "jvmArgs" : [
+            "-javaagent:C:\\Users\\Krzys\\AppData\\Local\\Programs\\IntelliJ IDEA Ultimate\\lib\\idea_rt.jar=60889",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Dsun.stderr.encoding=UTF-8"
+        ],
+        "jdkVersion" : "24",
+        "vmName" : "Java HotSpot(TM) 64-Bit Server VM",
+        "vmVersion" : "24+36-3646",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "primaryMetric" : {
+            "score" : 7301.884948702214,
+            "scoreError" : 2378.0721248175323,
+            "scoreConfidence" : [
+                4923.812823884682,
+                9679.957073519747
+            ],
+            "scorePercentiles" : {
+                "0.0" : 6577.848366013072,
+                "50.0" : 7504.592537313433,
+                "90.0" : 7863.3734375,
+                "95.0" : 7863.3734375,
+                "99.0" : 7863.3734375,
+                "99.9" : 7863.3734375,
+                "99.99" : 7863.3734375,
+                "99.999" : 7863.3734375,
+                "99.9999" : 7863.3734375,
+                "100.0" : 7863.3734375
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    7863.3734375,
+                    7849.35,
+                    7504.592537313433,
+                    6577.848366013072,
+                    6714.260402684564
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.example.Benchmarks.RepositoryBenchmark.accountGetById_DirectMongo",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "C:\\Java\\jdk-24\\bin\\java.exe",
+        "jvmArgs" : [
+            "-javaagent:C:\\Users\\Krzys\\AppData\\Local\\Programs\\IntelliJ IDEA Ultimate\\lib\\idea_rt.jar=60889",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Dsun.stderr.encoding=UTF-8"
+        ],
+        "jdkVersion" : "24",
+        "vmName" : "Java HotSpot(TM) 64-Bit Server VM",
+        "vmVersion" : "24+36-3646",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "primaryMetric" : {
+            "score" : 614.8412487668854,
+            "scoreError" : 65.99669210471114,
+            "scoreConfidence" : [
+                548.8445566621742,
+                680.8379408715966
+            ],
+            "scorePercentiles" : {
+                "0.0" : 598.694434470377,
+                "50.0" : 606.3464242424243,
+                "90.0" : 637.6349044585987,
+                "95.0" : 637.6349044585987,
+                "99.0" : 637.6349044585987,
+                "99.9" : 637.6349044585987,
+                "99.99" : 637.6349044585987,
+                "99.999" : 637.6349044585987,
+                "99.9999" : 637.6349044585987,
+                "100.0" : 637.6349044585987
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    628.4313245448839,
+                    637.6349044585987,
+                    606.3464242424243,
+                    603.0991561181435,
+                    598.694434470377
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.example.Benchmarks.RepositoryBenchmark.accountGetById_PureRedis",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "C:\\Java\\jdk-24\\bin\\java.exe",
+        "jvmArgs" : [
+            "-javaagent:C:\\Users\\Krzys\\AppData\\Local\\Programs\\IntelliJ IDEA Ultimate\\lib\\idea_rt.jar=60889",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Dsun.stderr.encoding=UTF-8"
+        ],
+        "jdkVersion" : "24",
+        "vmName" : "Java HotSpot(TM) 64-Bit Server VM",
+        "vmVersion" : "24+36-3646",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "primaryMetric" : {
+            "score" : 826.715323126084,
+            "scoreError" : 118.30869880374979,
+            "scoreConfidence" : [
+                708.4066243223342,
+                945.0240219298337
+            ],
+            "scorePercentiles" : {
+                "0.0" : 781.0054559625877,
+                "50.0" : 825.1492992580379,
+                "90.0" : 862.1815834767642,
+                "95.0" : 862.1815834767642,
+                "99.0" : 862.1815834767642,
+                "99.9" : 862.1815834767642,
+                "99.99" : 862.1815834767642,
+                "99.999" : 862.1815834767642,
+                "99.9999" : 862.1815834767642,
+                "100.0" : 862.1815834767642
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    825.1492992580379,
+                    845.9715371621621,
+                    819.2687397708675,
+                    781.0054559625877,
+                    862.1815834767642
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.example.Benchmarks.RepositoryBenchmark.boardGetById_CacheHit",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "C:\\Java\\jdk-24\\bin\\java.exe",
+        "jvmArgs" : [
+            "-javaagent:C:\\Users\\Krzys\\AppData\\Local\\Programs\\IntelliJ IDEA Ultimate\\lib\\idea_rt.jar=60889",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Dsun.stderr.encoding=UTF-8"
+        ],
+        "jdkVersion" : "24",
+        "vmName" : "Java HotSpot(TM) 64-Bit Server VM",
+        "vmVersion" : "24+36-3646",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "primaryMetric" : {
+            "score" : 1180.5129637110683,
+            "scoreError" : 70.41875110221706,
+            "scoreConfidence" : [
+                1110.0942126088512,
+                1250.9317148132855
+            ],
+            "scorePercentiles" : {
+                "0.0" : 1152.718411967779,
+                "50.0" : 1183.9991715976332,
+                "90.0" : 1202.3030012004801,
+                "95.0" : 1202.3030012004801,
+                "99.0" : 1202.3030012004801,
+                "99.9" : 1202.3030012004801,
+                "99.99" : 1202.3030012004801,
+                "99.999" : 1202.3030012004801,
+                "99.9999" : 1202.3030012004801,
+                "100.0" : 1202.3030012004801
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    1202.3030012004801,
+                    1187.8985765124555,
+                    1183.9991715976332,
+                    1152.718411967779,
+                    1175.6456572769953
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.example.Benchmarks.RepositoryBenchmark.boardGetById_CacheMiss",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "C:\\Java\\jdk-24\\bin\\java.exe",
+        "jvmArgs" : [
+            "-javaagent:C:\\Users\\Krzys\\AppData\\Local\\Programs\\IntelliJ IDEA Ultimate\\lib\\idea_rt.jar=60889",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Dsun.stderr.encoding=UTF-8"
+        ],
+        "jdkVersion" : "24",
+        "vmName" : "Java HotSpot(TM) 64-Bit Server VM",
+        "vmVersion" : "24+36-3646",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "primaryMetric" : {
+            "score" : 5094.606721488779,
+            "scoreError" : 406.61382463446,
+            "scoreConfidence" : [
+                4687.992896854319,
+                5501.220546123239
+            ],
+            "scorePercentiles" : {
+                "0.0" : 4960.64702970297,
+                "50.0" : 5097.219796954315,
+                "90.0" : 5247.465445026178,
+                "95.0" : 5247.465445026178,
+                "99.0" : 5247.465445026178,
+                "99.9" : 5247.465445026178,
+                "99.99" : 5247.465445026178,
+                "99.999" : 5247.465445026178,
+                "99.9999" : 5247.465445026178,
+                "100.0" : 5247.465445026178
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    5044.7793969849245,
+                    5122.92193877551,
+                    5097.219796954315,
+                    5247.465445026178,
+                    4960.64702970297
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.example.Benchmarks.RepositoryBenchmark.boardGetById_DirectMongo",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "C:\\Java\\jdk-24\\bin\\java.exe",
+        "jvmArgs" : [
+            "-javaagent:C:\\Users\\Krzys\\AppData\\Local\\Programs\\IntelliJ IDEA Ultimate\\lib\\idea_rt.jar=60889",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Dsun.stderr.encoding=UTF-8"
+        ],
+        "jdkVersion" : "24",
+        "vmName" : "Java HotSpot(TM) 64-Bit Server VM",
+        "vmVersion" : "24+36-3646",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "primaryMetric" : {
+            "score" : 649.010832798838,
+            "scoreError" : 152.09651398639363,
+            "scoreConfidence" : [
+                496.9143188124444,
+                801.1073467852316
+            ],
+            "scorePercentiles" : {
+                "0.0" : 612.7473974280465,
+                "50.0" : 626.3168440826549,
+                "90.0" : 701.5761037140855,
+                "95.0" : 701.5761037140855,
+                "99.0" : 701.5761037140855,
+                "99.9" : 701.5761037140855,
+                "99.99" : 701.5761037140855,
+                "99.999" : 701.5761037140855,
+                "99.9999" : 701.5761037140855,
+                "100.0" : 701.5761037140855
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    701.5761037140855,
+                    680.7295918367347,
+                    626.3168440826549,
+                    623.6842269326684,
+                    612.7473974280465
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.example.Benchmarks.RepositoryBenchmark.boardGetById_PureRedis",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "C:\\Java\\jdk-24\\bin\\java.exe",
+        "jvmArgs" : [
+            "-javaagent:C:\\Users\\Krzys\\AppData\\Local\\Programs\\IntelliJ IDEA Ultimate\\lib\\idea_rt.jar=60889",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Dsun.stderr.encoding=UTF-8"
+        ],
+        "jdkVersion" : "24",
+        "vmName" : "Java HotSpot(TM) 64-Bit Server VM",
+        "vmVersion" : "24+36-3646",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "primaryMetric" : {
+            "score" : 1239.6628521597038,
+            "scoreError" : 146.17515044001624,
+            "scoreConfidence" : [
+                1093.4877017196875,
+                1385.83800259972
+            ],
+            "scorePercentiles" : {
+                "0.0" : 1188.0338078291816,
+                "50.0" : 1247.638403990025,
+                "90.0" : 1289.3024484536083,
+                "95.0" : 1289.3024484536083,
+                "99.0" : 1289.3024484536083,
+                "99.9" : 1289.3024484536083,
+                "99.99" : 1289.3024484536083,
+                "99.999" : 1289.3024484536083,
+                "99.9999" : 1289.3024484536083,
+                "100.0" : 1289.3024484536083
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    1220.0408536585367,
+                    1247.638403990025,
+                    1289.3024484536083,
+                    1188.0338078291816,
+                    1253.298746867168
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.example.Benchmarks.RepositoryBenchmark.postGetById_CacheHit",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "C:\\Java\\jdk-24\\bin\\java.exe",
+        "jvmArgs" : [
+            "-javaagent:C:\\Users\\Krzys\\AppData\\Local\\Programs\\IntelliJ IDEA Ultimate\\lib\\idea_rt.jar=60889",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Dsun.stderr.encoding=UTF-8"
+        ],
+        "jdkVersion" : "24",
+        "vmName" : "Java HotSpot(TM) 64-Bit Server VM",
+        "vmVersion" : "24+36-3646",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "primaryMetric" : {
+            "score" : 857.4764736055022,
+            "scoreError" : 89.21755052473651,
+            "scoreConfidence" : [
+                768.2589230807657,
+                946.6940241302386
+            ],
+            "scorePercentiles" : {
+                "0.0" : 839.1839061190277,
+                "50.0" : 843.1535804549284,
+                "90.0" : 885.0533156498674,
+                "95.0" : 885.0533156498674,
+                "99.0" : 885.0533156498674,
+                "99.9" : 885.0533156498674,
+                "99.99" : 885.0533156498674,
+                "99.999" : 885.0533156498674,
+                "99.9999" : 885.0533156498674,
+                "100.0" : 885.0533156498674
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    839.1839061190277,
+                    839.57072147651,
+                    843.1535804549284,
+                    885.0533156498674,
+                    880.4208443271768
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.example.Benchmarks.RepositoryBenchmark.postGetById_CacheMiss",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "C:\\Java\\jdk-24\\bin\\java.exe",
+        "jvmArgs" : [
+            "-javaagent:C:\\Users\\Krzys\\AppData\\Local\\Programs\\IntelliJ IDEA Ultimate\\lib\\idea_rt.jar=60889",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Dsun.stderr.encoding=UTF-8"
+        ],
+        "jdkVersion" : "24",
+        "vmName" : "Java HotSpot(TM) 64-Bit Server VM",
+        "vmVersion" : "24+36-3646",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "primaryMetric" : {
+            "score" : 5062.157689908527,
+            "scoreError" : 450.3524651383368,
+            "scoreConfidence" : [
+                4611.80522477019,
+                5512.5101550468635
+            ],
+            "scorePercentiles" : {
+                "0.0" : 4957.823762376238,
+                "50.0" : 5025.018,
+                "90.0" : 5248.689528795811,
+                "95.0" : 5248.689528795811,
+                "99.0" : 5248.689528795811,
+                "99.9" : 5248.689528795811,
+                "99.99" : 5248.689528795811,
+                "99.999" : 5248.689528795811,
+                "99.9999" : 5248.689528795811,
+                "100.0" : 5248.689528795811
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    5097.2472081218275,
+                    4982.0099502487565,
+                    4957.823762376238,
+                    5025.018,
+                    5248.689528795811
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.example.Benchmarks.RepositoryBenchmark.postGetById_DirectMongo",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "C:\\Java\\jdk-24\\bin\\java.exe",
+        "jvmArgs" : [
+            "-javaagent:C:\\Users\\Krzys\\AppData\\Local\\Programs\\IntelliJ IDEA Ultimate\\lib\\idea_rt.jar=60889",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Dsun.stderr.encoding=UTF-8"
+        ],
+        "jdkVersion" : "24",
+        "vmName" : "Java HotSpot(TM) 64-Bit Server VM",
+        "vmVersion" : "24+36-3646",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "primaryMetric" : {
+            "score" : 648.8582597249873,
+            "scoreError" : 80.93680678563499,
+            "scoreConfidence" : [
+                567.9214529393523,
+                729.7950665106223
+            ],
+            "scorePercentiles" : {
+                "0.0" : 628.3520401757689,
+                "50.0" : 648.3801813471503,
+                "90.0" : 679.0580338983051,
+                "95.0" : 679.0580338983051,
+                "99.0" : 679.0580338983051,
+                "99.9" : 679.0580338983051,
+                "99.99" : 679.0580338983051,
+                "99.999" : 679.0580338983051,
+                "99.9999" : 679.0580338983051,
+                "100.0" : 679.0580338983051
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    648.3801813471503,
+                    679.0580338983051,
+                    630.2509445843829,
+                    658.2500986193294,
+                    628.3520401757689
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "org.example.Benchmarks.RepositoryBenchmark.postGetById_PureRedis",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "C:\\Java\\jdk-24\\bin\\java.exe",
+        "jvmArgs" : [
+            "-javaagent:C:\\Users\\Krzys\\AppData\\Local\\Programs\\IntelliJ IDEA Ultimate\\lib\\idea_rt.jar=60889",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Dsun.stderr.encoding=UTF-8"
+        ],
+        "jdkVersion" : "24",
+        "vmName" : "Java HotSpot(TM) 64-Bit Server VM",
+        "vmVersion" : "24+36-3646",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "primaryMetric" : {
+            "score" : 1157.8260991956383,
+            "scoreError" : 74.10313526950969,
+            "scoreConfidence" : [
+                1083.7229639261286,
+                1231.929234465148
+            ],
+            "scorePercentiles" : {
+                "0.0" : 1134.527551020408,
+                "50.0" : 1157.95387283237,
+                "90.0" : 1187.5937129300119,
+                "95.0" : 1187.5937129300119,
+                "99.0" : 1187.5937129300119,
+                "99.9" : 1187.5937129300119,
+                "99.99" : 1187.5937129300119,
+                "99.999" : 1187.5937129300119,
+                "99.9999" : 1187.5937129300119,
+                "100.0" : 1187.5937129300119
+            },
+            "scoreUnit" : "us/op",
+            "rawData" : [
+                [
+                    1157.95387283237,
+                    1134.527551020408,
+                    1150.6116091954023,
+                    1187.5937129300119,
+                    1158.44375
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    }
+]
+
+

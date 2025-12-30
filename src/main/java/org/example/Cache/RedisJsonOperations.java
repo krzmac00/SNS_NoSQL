@@ -1,5 +1,6 @@
 package org.example.Cache;
 
+import com.google.gson.JsonParser;
 import org.example.Config.IRedisConnectionProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,8 +34,11 @@ public class RedisJsonOperations {
     public <T> boolean jsonSet(String key, T entity, long ttlSeconds) {
         try {
             JedisPooled jedis = getJedis();
+            // Serialize with Jackson (preserves ObjectId, polymorphic types, dates)
             String json = JsonSerializer.serialize(entity);
-            jedis.jsonSetWithEscape(key, ROOT_PATH, json);
+            // Parse to Gson JsonElement so Jedis stores it as proper JSON, not as escaped string
+            // This avoids the double-encoding issue with jsonSetWithEscape
+            jedis.jsonSet(key, ROOT_PATH, JsonParser.parseString(json));
             if (ttlSeconds > 0) {
                 jedis.expire(key, ttlSeconds);
             }
@@ -53,6 +57,8 @@ public class RedisJsonOperations {
     public <T> Optional<T> jsonGet(String key, Class<T> clazz) {
         try {
             JedisPooled jedis = getJedis();
+            // Use jsonGetAsPlainString to get JSON without type wrapping
+            // Then deserialize with our Jackson ObjectMapper for proper type handling
             Object result = jedis.jsonGet(key, ROOT_PATH);
             if (result == null) {
                 return Optional.empty();
@@ -128,7 +134,8 @@ public class RedisJsonOperations {
         try {
             JedisPooled jedis = getJedis();
             String json = JsonSerializer.serialize(value);
-            jedis.jsonSetWithEscape(key, new Path2(path), json);
+            // Parse to Gson JsonElement to avoid double-encoding
+            jedis.jsonSet(key, new Path2(path), JsonParser.parseString(json));
             logger.debug("Updated path {} at key: {}", path, key);
             return true;
         } catch (Exception e) {
@@ -141,7 +148,8 @@ public class RedisJsonOperations {
         try {
             JedisPooled jedis = getJedis();
             String json = JsonSerializer.serialize(element);
-            jedis.jsonArrAppendWithEscape(key, new Path2(path), json);
+            // Parse to Gson JsonElement to avoid double-encoding
+            jedis.jsonArrAppend(key, new Path2(path), JsonParser.parseString(json));
             logger.debug("Appended to array at path {} key: {}", path, key);
             return true;
         } catch (Exception e) {
