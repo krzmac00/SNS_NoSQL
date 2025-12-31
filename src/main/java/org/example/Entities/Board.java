@@ -1,51 +1,53 @@
 package org.example.Entities;
 
-import org.bson.types.ObjectId;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.UUID;
 
+@Entity
+@CqlName("boards")
 public class Board {
-    private ObjectId id;
+    @PartitionKey
+    private UUID id;
+
     private String name;
-    private AccountSnapshot owner;
+
+    @CqlName("owner_id")
+    private UUID ownerId;
+
+    @CqlName("owner_username")
+    private String ownerUsername;
+
+    @CqlName("owner_email")
+    private String ownerEmail;
+
+    @CqlName("created_at")
     private Instant createdAt;
+
     private int version;
-    private final List<BoardMember> members = new ArrayList<>();
-    private final List<Post> posts = new ArrayList<>();
 
     public Board() {
         this.version = 0;
     }
 
-    public Board(String name, AccountSnapshot owner) {
+    public Board(String name, Account owner) {
+        this.id = UUID.randomUUID();
         this.name = name;
-        this.owner = owner;
+        this.ownerId = owner.getId();
+        this.ownerUsername = owner.getUsername();
+        this.ownerEmail = owner.getEmail();
+        this.createdAt = Instant.now();
         this.version = 0;
     }
 
-    public AccountSnapshot getOwner() {
-        return owner;
-    }
-
-    public void setOwner(AccountSnapshot owner) {
-        this.owner = owner;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public ObjectId getId() {
+    public UUID getId() {
         return id;
     }
 
-    public void setId(ObjectId id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 
@@ -57,51 +59,43 @@ public class Board {
         this.name = name;
     }
 
+    public UUID getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(UUID ownerId) {
+        this.ownerId = ownerId;
+    }
+
+    public String getOwnerUsername() {
+        return ownerUsername;
+    }
+
+    public void setOwnerUsername(String ownerUsername) {
+        this.ownerUsername = ownerUsername;
+    }
+
+    public String getOwnerEmail() {
+        return ownerEmail;
+    }
+
+    public void setOwnerEmail(String ownerEmail) {
+        this.ownerEmail = ownerEmail;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
     public int getVersion() {
         return version;
     }
 
     public void setVersion(int version) {
         this.version = version;
-    }
-
-    public List<BoardMember> getMembers() {
-        return members;
-    }
-
-    public void clearAndAddAllMembers(List<BoardMember> members) {
-        this.members.clear();
-        if (members != null) {
-            this.members.addAll(members);
-        }
-    }
-
-    public void addMember(BoardMember member) {
-        if (this.members.stream().noneMatch(m -> m.getAccount().getId().equals(member.getAccount().getId()))) {
-            this.members.add(member);
-        }
-    }
-
-    public void removeMember(ObjectId accountId) {
-        this.members.removeIf(m -> m.getAccount().getId().equals(accountId));
-    }
-
-    public List<Post> getPosts() {
-        return posts;
-    }
-
-    public void clearAndAddAllPosts(List<Post> posts) {
-        this.posts.clear();
-        if (posts != null) {
-            this.posts.addAll(posts);
-        }
-    }
-
-    public void addPost(Post post) {
-        this.posts.add(post);
-    }
-
-    public void removePost(ObjectId postId) {
-        this.posts.removeIf(p -> p.getId().equals(postId));
     }
 }

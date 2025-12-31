@@ -1,48 +1,64 @@
 package org.example.Entities;
 
-import org.bson.types.ObjectId;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
-public abstract class Account {
-    private ObjectId id;
+@Entity
+@CqlName("accounts")
+public class Account {
+    @PartitionKey
+    private UUID id;
+
     private String username;
     private String email;
     private String password;
+
+    @CqlName("account_type")
+    private String accountType;
+
+    @CqlName("created_at")
     private Instant createdAt;
+
     private int version;
-    private final List<ObjectId> boardIds = new ArrayList<>();
-    private final List<ObjectId> postIds = new ArrayList<>();
-    private final List<ObjectId> commentIds = new ArrayList<>();
+
+    @CqlName("board_ids")
+    private Set<UUID> boardIds = new HashSet<>();
+
+    @CqlName("post_ids")
+    private Set<UUID> postIds = new HashSet<>();
+
+    @CqlName("comment_ids")
+    private Set<UUID> commentIds = new HashSet<>();
 
     public Account() {
         this.version = 0;
     }
 
-    public Account(String username, String email, String password) {
+    public Account(String username, String email, String password, boolean isAdmin) {
+        this.id = UUID.randomUUID();
         this.username = username;
         this.email = email;
         this.password = password;
+        this.accountType = isAdmin ? "ADMIN" : "USER";
+        this.createdAt = Instant.now();
         this.version = 0;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
+    public boolean isAdmin() {
+        return "ADMIN".equals(accountType);
     }
 
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public abstract String getAccountType();
-
-    public ObjectId getId() {
+    public UUID getId() {
         return id;
     }
 
-    public void setId(ObjectId id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 
@@ -70,6 +86,22 @@ public abstract class Account {
         this.password = password;
     }
 
+    public String getAccountType() {
+        return accountType;
+    }
+
+    public void setAccountType(String accountType) {
+        this.accountType = accountType;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
     public int getVersion() {
         return version;
     }
@@ -78,66 +110,66 @@ public abstract class Account {
         this.version = version;
     }
 
-    public List<ObjectId> getBoardIds() {
+    public Set<UUID> getBoardIds() {
         return boardIds;
     }
 
-    public void clearAndAddAllBoardIds(List<ObjectId> boardIds) {
-        this.boardIds.clear();
-        if (boardIds != null) {
-            this.boardIds.addAll(boardIds);
+    public void setBoardIds(Set<UUID> boardIds) {
+        this.boardIds = boardIds != null ? boardIds : new HashSet<>();
+    }
+
+    public void addBoardId(UUID boardId) {
+        if (this.boardIds == null) {
+            this.boardIds = new HashSet<>();
+        }
+        this.boardIds.add(boardId);
+    }
+
+    public void removeBoardId(UUID boardId) {
+        if (this.boardIds != null) {
+            this.boardIds.remove(boardId);
         }
     }
 
-    public void addBoardId(ObjectId boardId) {
-        if (!this.boardIds.contains(boardId)) {
-            this.boardIds.add(boardId);
-        }
-    }
-
-    public void removeBoardId(ObjectId boardId) {
-        this.boardIds.remove(boardId);
-    }
-
-    public List<ObjectId> getPostIds() {
+    public Set<UUID> getPostIds() {
         return postIds;
     }
 
-    public void clearAndAddAllPostIds(List<ObjectId> postIds) {
-        this.postIds.clear();
-        if (postIds != null) {
-            this.postIds.addAll(postIds);
+    public void setPostIds(Set<UUID> postIds) {
+        this.postIds = postIds != null ? postIds : new HashSet<>();
+    }
+
+    public void addPostId(UUID postId) {
+        if (this.postIds == null) {
+            this.postIds = new HashSet<>();
+        }
+        this.postIds.add(postId);
+    }
+
+    public void removePostId(UUID postId) {
+        if (this.postIds != null) {
+            this.postIds.remove(postId);
         }
     }
 
-    public void addPostId(ObjectId postId) {
-        if (!this.postIds.contains(postId)) {
-            this.postIds.add(postId);
-        }
-    }
-
-    public void removePostId(ObjectId postId) {
-        this.postIds.remove(postId);
-    }
-
-    public List<ObjectId> getCommentIds() {
+    public Set<UUID> getCommentIds() {
         return commentIds;
     }
 
-    public void clearAndAddAllCommentIds(List<ObjectId> commentIds) {
-        this.commentIds.clear();
-        if (commentIds != null) {
-            this.commentIds.addAll(commentIds);
-        }
+    public void setCommentIds(Set<UUID> commentIds) {
+        this.commentIds = commentIds != null ? commentIds : new HashSet<>();
     }
 
-    public void addCommentId(ObjectId commentId) {
-        if (!this.commentIds.contains(commentId)) {
-            this.commentIds.add(commentId);
+    public void addCommentId(UUID commentId) {
+        if (this.commentIds == null) {
+            this.commentIds = new HashSet<>();
         }
+        this.commentIds.add(commentId);
     }
 
-    public void removeCommentId(ObjectId commentId) {
-        this.commentIds.remove(commentId);
+    public void removeCommentId(UUID commentId) {
+        if (this.commentIds != null) {
+            this.commentIds.remove(commentId);
+        }
     }
 }

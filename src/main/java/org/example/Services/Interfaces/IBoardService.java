@@ -1,17 +1,19 @@
 package org.example.Services.Interfaces;
 
-import org.bson.types.ObjectId;
 import org.example.Entities.Board;
+import org.example.Entities.BoardMember;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface IBoardService {
-    Optional<Board> createBoard(String name, ObjectId ownerId);
-    boolean deleteBoard(ObjectId boardId, ObjectId accountId);
+    Optional<Board> createBoard(String name, UUID ownerId);
+    boolean deleteBoard(UUID boardId, UUID accountId);
     boolean updateBoard(Board board);
-    Optional<Board> getBoardById(ObjectId boardId);
+    Optional<Board> getBoardById(UUID boardId);
     List<Board> getAllBoards();
-    boolean addUserToBoard(ObjectId boardId, ObjectId accountId);
-    boolean removeUserFromBoard(ObjectId boardId, ObjectId accountId);
+    boolean addUserToBoard(UUID boardId, UUID accountId);
+    boolean removeUserFromBoard(UUID boardId, UUID accountId);
+    List<BoardMember> getBoardMembers(UUID boardId);
 }

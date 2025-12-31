@@ -1,29 +1,61 @@
 package org.example.Entities;
 
-import org.bson.types.ObjectId;
+import com.datastax.oss.driver.api.mapper.annotations.ClusteringColumn;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.UUID;
 
+@Entity
+@CqlName("comments")
 public class Comment {
-    private ObjectId id;
-    private String content;
-    private AccountSnapshot creator;
+    @PartitionKey
+    @CqlName("post_id")
+    private UUID postId;
+
+    @ClusteringColumn(0)
+    @CqlName("created_at")
     private Instant createdAt;
+
+    @ClusteringColumn(1)
+    private UUID id;
+
+    private String content;
+
+    @CqlName("creator_id")
+    private UUID creatorId;
+
+    @CqlName("creator_username")
+    private String creatorUsername;
+
+    @CqlName("creator_email")
+    private String creatorEmail;
+
     private int version;
-    private final List<Reaction> reactions = new ArrayList<>();
 
     public Comment() {
-        this.id = new ObjectId();
         this.version = 0;
     }
 
-    public Comment(String content, AccountSnapshot creator) {
-        this.id = new ObjectId();
+    public Comment(UUID postId, String content, Account creator) {
+        this.postId = postId;
+        this.id = UUID.randomUUID();
         this.content = content;
-        this.creator = creator;
+        this.creatorId = creator.getId();
+        this.creatorUsername = creator.getUsername();
+        this.creatorEmail = creator.getEmail();
+        this.createdAt = Instant.now();
         this.version = 0;
+    }
+
+    public UUID getPostId() {
+        return postId;
+    }
+
+    public void setPostId(UUID postId) {
+        this.postId = postId;
     }
 
     public Instant getCreatedAt() {
@@ -34,11 +66,11 @@ public class Comment {
         this.createdAt = createdAt;
     }
 
-    public ObjectId getId() {
+    public UUID getId() {
         return id;
     }
 
-    public void setId(ObjectId id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 
@@ -50,12 +82,28 @@ public class Comment {
         this.content = content;
     }
 
-    public AccountSnapshot getCreator() {
-        return creator;
+    public UUID getCreatorId() {
+        return creatorId;
     }
 
-    public void setCreator(AccountSnapshot creator) {
-        this.creator = creator;
+    public void setCreatorId(UUID creatorId) {
+        this.creatorId = creatorId;
+    }
+
+    public String getCreatorUsername() {
+        return creatorUsername;
+    }
+
+    public void setCreatorUsername(String creatorUsername) {
+        this.creatorUsername = creatorUsername;
+    }
+
+    public String getCreatorEmail() {
+        return creatorEmail;
+    }
+
+    public void setCreatorEmail(String creatorEmail) {
+        this.creatorEmail = creatorEmail;
     }
 
     public int getVersion() {
@@ -64,25 +112,5 @@ public class Comment {
 
     public void setVersion(int version) {
         this.version = version;
-    }
-
-    public List<Reaction> getReactions() {
-        return reactions;
-    }
-
-    public void clearAndAddAllReactions(List<Reaction> reactions) {
-        this.reactions.clear();
-        if (reactions != null) {
-            this.reactions.addAll(reactions);
-        }
-    }
-
-    public void addReaction(Reaction reaction) {
-        this.reactions.removeIf(r -> r.getAccount().getId().equals(reaction.getAccount().getId()));
-        this.reactions.add(reaction);
-    }
-
-    public void removeReaction(ObjectId accountId) {
-        this.reactions.removeIf(r -> r.getAccount().getId().equals(accountId));
     }
 }

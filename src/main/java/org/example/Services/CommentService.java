@@ -1,31 +1,31 @@
 package org.example.Services;
 
-import org.bson.types.ObjectId;
 import org.example.Entities.Account;
-import org.example.Entities.AccountSnapshot;
 import org.example.Entities.Comment;
 import org.example.Entities.Post;
-import org.example.Repositories.MongoAccountRepository;
-import org.example.Repositories.MongoPostRepository;
+import org.example.Repositories.CassandraAccountRepository;
+import org.example.Repositories.CassandraPostRepository;
 import org.example.Services.Interfaces.ICommentService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public class CommentService implements ICommentService {
     private static final Logger logger = LoggerFactory.getLogger(CommentService.class);
-    private final MongoPostRepository postRepository;
-    private final MongoAccountRepository accountRepository;
+    private final CassandraPostRepository postRepository;
+    private final CassandraAccountRepository accountRepository;
 
-    public CommentService(MongoPostRepository postRepository, MongoAccountRepository accountRepository) {
+    public CommentService(CassandraPostRepository postRepository, CassandraAccountRepository accountRepository) {
         this.postRepository = postRepository;
         this.accountRepository = accountRepository;
     }
 
     @Override
-    public Optional<Comment> addComment(ObjectId postId, ObjectId accountId, String content) {
+    public Optional<Comment> addComment(UUID postId, UUID accountId, String content) {
         try {
             Post post = postRepository.getById(postId);
             Account account = accountRepository.getById(accountId);
@@ -35,8 +35,7 @@ public class CommentService implements ICommentService {
                 return Optional.empty();
             }
 
-            AccountSnapshot creatorSnapshot = AccountSnapshot.fromAccount(account);
-            Comment comment = new Comment(content, creatorSnapshot);
+            Comment comment = new Comment(postId, content, account);
             comment.setCreatedAt(Instant.now());
             boolean added = postRepository.addComment(postId, comment);
 
@@ -52,7 +51,7 @@ public class CommentService implements ICommentService {
     }
 
     @Override
-    public boolean deleteComment(ObjectId postId, ObjectId commentId, ObjectId accountId) {
+    public boolean deleteComment(UUID postId, UUID commentId, UUID accountId) {
         try {
             Post post = postRepository.getById(postId);
             Account account = accountRepository.getById(accountId);
@@ -63,7 +62,8 @@ public class CommentService implements ICommentService {
             }
 
             // Find the comment and verify ownership
-            Optional<Comment> commentOpt = post.getComments().stream()
+            List<Comment> comments = postRepository.getCommentsByPostId(postId);
+            Optional<Comment> commentOpt = comments.stream()
                     .filter(c -> c.getId().equals(commentId))
                     .findFirst();
 
@@ -73,7 +73,7 @@ public class CommentService implements ICommentService {
             }
 
             Comment comment = commentOpt.get();
-            if (!comment.getCreator().getId().equals(accountId)) {
+            if (!comment.getCreatorId().equals(accountId)) {
                 logger.warn("Account {} is not the creator of comment {}", accountId, commentId);
                 return false;
             }
@@ -90,7 +90,7 @@ public class CommentService implements ICommentService {
     }
 
     @Override
-    public boolean updateComment(ObjectId postId, ObjectId commentId, String content, ObjectId accountId) {
+    public boolean updateComment(UUID postId, UUID commentId, String content, UUID accountId) {
         try {
             Post post = postRepository.getById(postId);
             Account account = accountRepository.getById(accountId);
@@ -101,7 +101,8 @@ public class CommentService implements ICommentService {
             }
 
             // Find the comment and verify ownership
-            Optional<Comment> commentOpt = post.getComments().stream()
+            List<Comment> comments = postRepository.getCommentsByPostId(postId);
+            Optional<Comment> commentOpt = comments.stream()
                     .filter(c -> c.getId().equals(commentId))
                     .findFirst();
 
@@ -111,7 +112,7 @@ public class CommentService implements ICommentService {
             }
 
             Comment comment = commentOpt.get();
-            if (!comment.getCreator().getId().equals(accountId)) {
+            if (!comment.getCreatorId().equals(accountId)) {
                 logger.warn("Account {} is not the creator of comment {}", accountId, commentId);
                 return false;
             }

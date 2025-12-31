@@ -1,10 +1,11 @@
 package org.example.Services;
 
-import org.bson.types.ObjectId;
-import org.example.Entities.*;
-import org.example.Repositories.MongoAccountRepository;
-import org.example.Repositories.MongoBoardRepository;
-import org.example.Repositories.MongoPostRepository;
+import org.example.Entities.Account;
+import org.example.Entities.Board;
+import org.example.Entities.Post;
+import org.example.Repositories.CassandraAccountRepository;
+import org.example.Repositories.CassandraBoardRepository;
+import org.example.Repositories.CassandraPostRepository;
 import org.example.Services.Interfaces.IPostService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,22 +13,23 @@ import org.slf4j.LoggerFactory;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public class PostService implements IPostService {
     private static final Logger logger = LoggerFactory.getLogger(PostService.class);
-    private final MongoPostRepository postRepository;
-    private final MongoAccountRepository accountRepository;
-    private final MongoBoardRepository boardRepository;
+    private final CassandraPostRepository postRepository;
+    private final CassandraAccountRepository accountRepository;
+    private final CassandraBoardRepository boardRepository;
 
-    public PostService(MongoPostRepository postRepository, MongoAccountRepository accountRepository,
-                       MongoBoardRepository boardRepository) {
+    public PostService(CassandraPostRepository postRepository, CassandraAccountRepository accountRepository,
+                       CassandraBoardRepository boardRepository) {
         this.postRepository = postRepository;
         this.accountRepository = accountRepository;
         this.boardRepository = boardRepository;
     }
 
     @Override
-    public Optional<Post> createPost(ObjectId accountId, ObjectId boardId, String content) {
+    public Optional<Post> createPost(UUID accountId, UUID boardId, String content) {
         try {
             Account account = accountRepository.getById(accountId);
             Board board = boardRepository.getById(boardId);
@@ -37,16 +39,13 @@ public class PostService implements IPostService {
                 return Optional.empty();
             }
 
-            boolean isMember = board.getMembers().stream()
-                    .anyMatch(m -> m.getAccount().getId().equals(accountId));
-            if (!isMember) {
+            // Check if user is a member of the board
+            if (!boardRepository.isMember(boardId, accountId)) {
                 logger.warn("Account {} is not a member of board {}", accountId, boardId);
                 return Optional.empty();
             }
 
-            AccountSnapshot creatorSnapshot = AccountSnapshot.fromAccount(account);
-            BoardSnapshot boardSnapshot = BoardSnapshot.fromBoard(board);
-            Post post = new Post(content, creatorSnapshot, boardSnapshot);
+            Post post = new Post(content, account, board);
             post.setCreatedAt(Instant.now());
             postRepository.create(post);
             logger.info("Created post with id: {}", post.getId());
@@ -58,7 +57,7 @@ public class PostService implements IPostService {
     }
 
     @Override
-    public boolean deletePost(ObjectId postId, ObjectId accountId) {
+    public boolean deletePost(UUID postId, UUID accountId) {
         try {
             Post post = postRepository.getById(postId);
             Account account = accountRepository.getById(accountId);
@@ -68,7 +67,8 @@ public class PostService implements IPostService {
                 return false;
             }
 
-            if (!post.getCreator().getId().equals(accountId)) {
+            // Check if user is the creator
+            if (!post.getCreatorId().equals(accountId)) {
                 logger.warn("Account {} is not the creator of post {}", accountId, postId);
                 return false;
             }
@@ -85,7 +85,7 @@ public class PostService implements IPostService {
     }
 
     @Override
-    public boolean updatePost(Post post, ObjectId accountId) {
+    public boolean updatePost(Post post, UUID accountId) {
         try {
             Post existingPost = postRepository.getById(post.getId());
             Account account = accountRepository.getById(accountId);
@@ -95,7 +95,8 @@ public class PostService implements IPostService {
                 return false;
             }
 
-            if (!existingPost.getCreator().getId().equals(accountId)) {
+            // Check if user is the creator
+            if (!existingPost.getCreatorId().equals(accountId)) {
                 logger.warn("Account {} is not the creator of post {}", accountId, post.getId());
                 return false;
             }
@@ -109,7 +110,7 @@ public class PostService implements IPostService {
     }
 
     @Override
-    public Optional<Post> getPostById(ObjectId postId) {
+    public Optional<Post> getPostById(UUID postId) {
         return Optional.ofNullable(postRepository.getById(postId));
     }
 
@@ -119,20 +120,20 @@ public class PostService implements IPostService {
     }
 
     @Override
-    public List<Post> getPostsByBoardId(ObjectId boardId) {
+    public List<Post> getPostsByBoardId(UUID boardId) {
         Board board = boardRepository.getById(boardId);
         if (board == null) {
             return List.of();
         }
-        return postRepository.getByBoard(board);
+        return postRepository.getByBoardId(boardId);
     }
 
     @Override
-    public List<Post> getPostsByCreatorId(ObjectId creatorId) {
+    public List<Post> getPostsByCreatorId(UUID creatorId) {
         Account creator = accountRepository.getById(creatorId);
         if (creator == null) {
             return List.of();
         }
-        return postRepository.getByCreator(creator);
+        return postRepository.getByCreatorId(creatorId);
     }
 }

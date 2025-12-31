@@ -1,45 +1,73 @@
 package org.example.Entities;
 
-import org.bson.types.ObjectId;
+import com.datastax.oss.driver.api.mapper.annotations.CqlName;
+import com.datastax.oss.driver.api.mapper.annotations.Entity;
+import com.datastax.oss.driver.api.mapper.annotations.PartitionKey;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.UUID;
 
+@Entity
+@CqlName("posts")
 public class Post {
-    private ObjectId id;
+    @PartitionKey
+    private UUID id;
+
     private String content;
-    private AccountSnapshot creator;
-    private BoardSnapshot board;
+
+    @CqlName("creator_id")
+    private UUID creatorId;
+
+    @CqlName("creator_username")
+    private String creatorUsername;
+
+    @CqlName("creator_email")
+    private String creatorEmail;
+
+    @CqlName("board_id")
+    private UUID boardId;
+
+    @CqlName("board_name")
+    private String boardName;
+
+    @CqlName("board_owner_id")
+    private UUID boardOwnerId;
+
+    @CqlName("board_owner_username")
+    private String boardOwnerUsername;
+
+    @CqlName("board_owner_email")
+    private String boardOwnerEmail;
+
+    @CqlName("created_at")
     private Instant createdAt;
+
     private int version;
-    private final List<Comment> comments = new ArrayList<>();
-    private final List<Reaction> reactions = new ArrayList<>();
 
     public Post() {
         this.version = 0;
     }
 
-    public Post(String content, AccountSnapshot creator, BoardSnapshot board) {
+    public Post(String content, Account creator, Board board) {
+        this.id = UUID.randomUUID();
         this.content = content;
-        this.creator = creator;
-        this.board = board;
+        this.creatorId = creator.getId();
+        this.creatorUsername = creator.getUsername();
+        this.creatorEmail = creator.getEmail();
+        this.boardId = board.getId();
+        this.boardName = board.getName();
+        this.boardOwnerId = board.getOwnerId();
+        this.boardOwnerUsername = board.getOwnerUsername();
+        this.boardOwnerEmail = board.getOwnerEmail();
+        this.createdAt = Instant.now();
         this.version = 0;
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public ObjectId getId() {
+    public UUID getId() {
         return id;
     }
 
-    public void setId(ObjectId id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 
@@ -51,20 +79,76 @@ public class Post {
         this.content = content;
     }
 
-    public AccountSnapshot getCreator() {
-        return creator;
+    public UUID getCreatorId() {
+        return creatorId;
     }
 
-    public void setCreator(AccountSnapshot creator) {
-        this.creator = creator;
+    public void setCreatorId(UUID creatorId) {
+        this.creatorId = creatorId;
     }
 
-    public BoardSnapshot getBoard() {
-        return board;
+    public String getCreatorUsername() {
+        return creatorUsername;
     }
 
-    public void setBoard(BoardSnapshot board) {
-        this.board = board;
+    public void setCreatorUsername(String creatorUsername) {
+        this.creatorUsername = creatorUsername;
+    }
+
+    public String getCreatorEmail() {
+        return creatorEmail;
+    }
+
+    public void setCreatorEmail(String creatorEmail) {
+        this.creatorEmail = creatorEmail;
+    }
+
+    public UUID getBoardId() {
+        return boardId;
+    }
+
+    public void setBoardId(UUID boardId) {
+        this.boardId = boardId;
+    }
+
+    public String getBoardName() {
+        return boardName;
+    }
+
+    public void setBoardName(String boardName) {
+        this.boardName = boardName;
+    }
+
+    public UUID getBoardOwnerId() {
+        return boardOwnerId;
+    }
+
+    public void setBoardOwnerId(UUID boardOwnerId) {
+        this.boardOwnerId = boardOwnerId;
+    }
+
+    public String getBoardOwnerUsername() {
+        return boardOwnerUsername;
+    }
+
+    public void setBoardOwnerUsername(String boardOwnerUsername) {
+        this.boardOwnerUsername = boardOwnerUsername;
+    }
+
+    public String getBoardOwnerEmail() {
+        return boardOwnerEmail;
+    }
+
+    public void setBoardOwnerEmail(String boardOwnerEmail) {
+        this.boardOwnerEmail = boardOwnerEmail;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
     }
 
     public int getVersion() {
@@ -73,44 +157,5 @@ public class Post {
 
     public void setVersion(int version) {
         this.version = version;
-    }
-
-    public List<Comment> getComments() {
-        return comments;
-    }
-
-    public void clearAndAddAllComments(List<Comment> comments) {
-        this.comments.clear();
-        if (comments != null) {
-            this.comments.addAll(comments);
-        }
-    }
-
-    public void addComment(Comment comment) {
-        this.comments.add(comment);
-    }
-
-    public void removeComment(ObjectId commentId) {
-        this.comments.removeIf(c -> c.getId().equals(commentId));
-    }
-
-    public List<Reaction> getReactions() {
-        return reactions;
-    }
-
-    public void clearAndAddAllReactions(List<Reaction> reactions) {
-        this.reactions.clear();
-        if (reactions != null) {
-            this.reactions.addAll(reactions);
-        }
-    }
-
-    public void addReaction(Reaction reaction) {
-        this.reactions.removeIf(r -> r.getAccount().getId().equals(reaction.getAccount().getId()));
-        this.reactions.add(reaction);
-    }
-
-    public void removeReaction(ObjectId accountId) {
-        this.reactions.removeIf(r -> r.getAccount().getId().equals(accountId));
     }
 }

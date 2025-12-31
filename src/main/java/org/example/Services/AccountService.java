@@ -1,12 +1,7 @@
 package org.example.Services;
 
-import com.mongodb.client.ClientSession;
-import com.mongodb.client.MongoClient;
-import org.bson.types.ObjectId;
 import org.example.Entities.Account;
-import org.example.Entities.Admin;
-import org.example.Entities.User;
-import org.example.Repositories.MongoAccountRepository;
+import org.example.Repositories.CassandraAccountRepository;
 import org.example.Services.Interfaces.IAccountService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,15 +9,14 @@ import org.slf4j.LoggerFactory;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public class AccountService implements IAccountService {
     private static final Logger logger = LoggerFactory.getLogger(AccountService.class);
-    private final MongoAccountRepository accountRepository;
-    private final MongoClient mongoClient;
+    private final CassandraAccountRepository accountRepository;
 
-    public AccountService(MongoAccountRepository accountRepository, MongoClient mongoClient) {
+    public AccountService(CassandraAccountRepository accountRepository) {
         this.accountRepository = accountRepository;
-        this.mongoClient = mongoClient;
     }
 
     @Override
@@ -31,19 +25,18 @@ public class AccountService implements IAccountService {
     }
 
     public Optional<Account> createAccount(String username, String email, String password, boolean isAdmin) {
-        try (ClientSession session = mongoClient.startSession()) {
-            return session.withTransaction(() -> {
-                if (accountRepository.getByEmail(email) != null) {
-                    logger.warn("Account with email {} already exists", email);
-                    return Optional.<Account>empty();
-                }
+        try {
+            // Check if email already exists
+            if (accountRepository.getByEmail(email) != null) {
+                logger.warn("Account with email {} already exists", email);
+                return Optional.empty();
+            }
 
-                Account account = isAdmin ? new Admin(username, email, password) : new User(username, email, password);
-                account.setCreatedAt(Instant.now());
-                accountRepository.create(account);
-                logger.info("Created {} account with id: {}", isAdmin ? "admin" : "user", account.getId());
-                return Optional.of(account);
-            });
+            Account account = new Account(username, email, password, isAdmin);
+            account.setCreatedAt(Instant.now());
+            accountRepository.create(account);
+            logger.info("Created {} account with id: {}", isAdmin ? "admin" : "user", account.getId());
+            return Optional.of(account);
         } catch (Exception e) {
             logger.error("Error creating account: {}", e.getMessage());
             return Optional.empty();
@@ -51,7 +44,7 @@ public class AccountService implements IAccountService {
     }
 
     @Override
-    public boolean deleteAccount(ObjectId accountId) {
+    public boolean deleteAccount(UUID accountId) {
         try {
             Account account = accountRepository.getById(accountId);
             if (account == null) {
@@ -87,7 +80,7 @@ public class AccountService implements IAccountService {
     }
 
     @Override
-    public Optional<Account> getAccountById(ObjectId accountId) {
+    public Optional<Account> getAccountById(UUID accountId) {
         return Optional.ofNullable(accountRepository.getById(accountId));
     }
 
