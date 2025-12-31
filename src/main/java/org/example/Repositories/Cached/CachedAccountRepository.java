@@ -141,10 +141,8 @@ public class CachedAccountRepository implements IAccountRepository, IAccountJson
         boolean success = delegate.addBoardIdToAccount(accountId, boardId);
 
         if (success) {
-            String key = CacheKeyBuilder.accountById(accountId);
-            if (redis.exists(key)) {
-                redis.jsonArrAppend(key, "$.boardIds", boardId.toHexString());
-            }
+            // Invalidate cache - next read will refresh with updated data
+            refreshCache(accountId);
         }
 
         return success;
@@ -166,10 +164,8 @@ public class CachedAccountRepository implements IAccountRepository, IAccountJson
         boolean success = delegate.addPostIdToAccount(accountId, postId);
 
         if (success) {
-            String key = CacheKeyBuilder.accountById(accountId);
-            if (redis.exists(key)) {
-                redis.jsonArrAppend(key, "$.postIds", postId.toHexString());
-            }
+            // Invalidate cache - next read will refresh with updated data
+            refreshCache(accountId);
         }
 
         return success;
@@ -191,10 +187,8 @@ public class CachedAccountRepository implements IAccountRepository, IAccountJson
         boolean success = delegate.addCommentIdToAccount(accountId, commentId);
 
         if (success) {
-            String key = CacheKeyBuilder.accountById(accountId);
-            if (redis.exists(key)) {
-                redis.jsonArrAppend(key, "$.commentIds", commentId.toHexString());
-            }
+            // Invalidate cache - next read will refresh with updated data
+            refreshCache(accountId);
         }
 
         return success;
@@ -250,8 +244,15 @@ public class CachedAccountRepository implements IAccountRepository, IAccountJson
             return Optional.empty();
         }
 
-        redis.jsonSet(key, account);
-        return redis.jsonGetRaw(key);
+        // Serialize once, cache and return directly (no double-read)
+        try {
+            String json = JsonSerializer.serialize(account);
+            redis.jsonSet(key, account, ttlSeconds);
+            return Optional.of(json);
+        } catch (JsonProcessingException e) {
+            logger.error("Failed to serialize account {}: {}", id, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     @Override
@@ -269,10 +270,17 @@ public class CachedAccountRepository implements IAccountRepository, IAccountJson
             return Optional.empty();
         }
 
-        String key = CacheKeyBuilder.accountById(account.getId());
-        redis.jsonSet(key, account);
-        redis.jsonSet(idKey, account.getId().toHexString());
-        return redis.jsonGetRaw(key);
+        // Serialize once, cache and return directly (no double-read)
+        try {
+            String json = JsonSerializer.serialize(account);
+            String key = CacheKeyBuilder.accountById(account.getId());
+            redis.jsonSet(key, account, ttlSeconds);
+            redis.jsonSet(idKey, account.getId().toHexString(), ttlSeconds);
+            return Optional.of(json);
+        } catch (JsonProcessingException e) {
+            logger.error("Failed to serialize account by email {}: {}", email, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     @Override
@@ -290,10 +298,17 @@ public class CachedAccountRepository implements IAccountRepository, IAccountJson
             return Optional.empty();
         }
 
-        String key = CacheKeyBuilder.accountById(account.getId());
-        redis.jsonSet(key, account);
-        redis.jsonSet(idKey, account.getId().toHexString());
-        return redis.jsonGetRaw(key);
+        // Serialize once, cache and return directly (no double-read)
+        try {
+            String json = JsonSerializer.serialize(account);
+            String key = CacheKeyBuilder.accountById(account.getId());
+            redis.jsonSet(key, account, ttlSeconds);
+            redis.jsonSet(idKey, account.getId().toHexString(), ttlSeconds);
+            return Optional.of(json);
+        } catch (JsonProcessingException e) {
+            logger.error("Failed to serialize account by username {}: {}", username, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     @Override

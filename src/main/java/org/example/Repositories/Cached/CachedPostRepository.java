@@ -138,10 +138,8 @@ public class CachedPostRepository implements IPostRepository, IPostJsonRepositor
         boolean success = delegate.addComment(postId, comment);
 
         if (success) {
-            String key = CacheKeyBuilder.postById(postId);
-            if (redis.exists(key)) {
-                redis.jsonArrAppend(key, "$.comments", comment);
-            }
+            // Invalidate cache - next read will refresh with updated data
+            refreshCache(postId);
         }
 
         return success;
@@ -240,8 +238,15 @@ public class CachedPostRepository implements IPostRepository, IPostJsonRepositor
             return Optional.empty();
         }
 
-        redis.jsonSet(key, post);
-        return redis.jsonGetRaw(key);
+        // Serialize once, cache and return directly (no double-read)
+        try {
+            String json = JsonSerializer.serialize(post);
+            redis.jsonSet(key, post, ttlSeconds);
+            return Optional.of(json);
+        } catch (JsonProcessingException e) {
+            logger.error("Failed to serialize post {}: {}", id, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     @Override
@@ -317,20 +322,17 @@ public class CachedPostRepository implements IPostRepository, IPostJsonRepositor
 
     @Override
     public Optional<String> getCommentsAsJson(ObjectId postId) {
-        String key = CacheKeyBuilder.postById(postId);
-
-        Optional<String> cached = redis.jsonGetRaw(key, "$.comments");
-        if (cached.isPresent()) {
-            logger.debug("Raw JSON cache HIT for post comments {}", postId);
-            return cached;
-        }
-
-        Post post = delegate.getById(postId);
+        // Get full post and serialize comments array
+        Post post = getById(postId);
         if (post == null) {
             return Optional.empty();
         }
 
-        redis.jsonSet(key, post);
-        return redis.jsonGetRaw(key, "$.comments");
+        try {
+            return Optional.of(JsonSerializer.serialize(post.getComments()));
+        } catch (JsonProcessingException e) {
+            logger.error("Failed to serialize post comments {}: {}", postId, e.getMessage());
+            return Optional.empty();
+        }
     }
 }

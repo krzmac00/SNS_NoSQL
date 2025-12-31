@@ -103,10 +103,8 @@ public class CachedBoardRepository implements IBoardRepository, IBoardJsonReposi
         boolean success = delegate.addMember(boardId, member);
 
         if (success) {
-            String key = CacheKeyBuilder.boardById(boardId);
-            if (redis.exists(key)) {
-                redis.jsonArrAppend(key, "$.members", member);
-            }
+            // Invalidate cache - next read will refresh with updated data
+            refreshCache(boardId);
             redis.jsonDel(CacheKeyBuilder.boardsByMember(member.getAccount().getId()));
         }
 
@@ -130,10 +128,8 @@ public class CachedBoardRepository implements IBoardRepository, IBoardJsonReposi
         boolean success = delegate.addPost(boardId, post);
 
         if (success) {
-            String key = CacheKeyBuilder.boardById(boardId);
-            if (redis.exists(key)) {
-                redis.jsonArrAppend(key, "$.posts", post);
-            }
+            // Invalidate cache - next read will refresh with updated data
+            refreshCache(boardId);
         }
 
         return success;
@@ -215,8 +211,15 @@ public class CachedBoardRepository implements IBoardRepository, IBoardJsonReposi
             return Optional.empty();
         }
 
-        redis.jsonSet(key, board);
-        return redis.jsonGetRaw(key);
+        // Serialize once, cache and return directly (no double-read)
+        try {
+            String json = JsonSerializer.serialize(board);
+            redis.jsonSet(key, board, ttlSeconds);
+            return Optional.of(json);
+        } catch (JsonProcessingException e) {
+            logger.error("Failed to serialize board {}: {}", id, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     @Override
@@ -272,39 +275,33 @@ public class CachedBoardRepository implements IBoardRepository, IBoardJsonReposi
 
     @Override
     public Optional<String> getPostsAsJson(ObjectId boardId) {
-        String key = CacheKeyBuilder.boardById(boardId);
-
-        Optional<String> cached = redis.jsonGetRaw(key, "$.posts");
-        if (cached.isPresent()) {
-            logger.debug("Raw JSON cache HIT for board posts {}", boardId);
-            return cached;
-        }
-
-        Board board = delegate.getById(boardId);
+        // Get full board and serialize posts array
+        Board board = getById(boardId);
         if (board == null) {
             return Optional.empty();
         }
 
-        redis.jsonSet(key, board);
-        return redis.jsonGetRaw(key, "$.posts");
+        try {
+            return Optional.of(JsonSerializer.serialize(board.getPosts()));
+        } catch (JsonProcessingException e) {
+            logger.error("Failed to serialize board posts {}: {}", boardId, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     @Override
     public Optional<String> getMembersAsJson(ObjectId boardId) {
-        String key = CacheKeyBuilder.boardById(boardId);
-
-        Optional<String> cached = redis.jsonGetRaw(key, "$.members");
-        if (cached.isPresent()) {
-            logger.debug("Raw JSON cache HIT for board members {}", boardId);
-            return cached;
-        }
-
-        Board board = delegate.getById(boardId);
+        // Get full board and serialize members array
+        Board board = getById(boardId);
         if (board == null) {
             return Optional.empty();
         }
 
-        redis.jsonSet(key, board);
-        return redis.jsonGetRaw(key, "$.members");
+        try {
+            return Optional.of(JsonSerializer.serialize(board.getMembers()));
+        } catch (JsonProcessingException e) {
+            logger.error("Failed to serialize board members {}: {}", boardId, e.getMessage());
+            return Optional.empty();
+        }
     }
 }

@@ -260,8 +260,8 @@ public class RepositoryBenchmark {
      */
     @Benchmark
     public String accountGetById_PureRedis() {
-        Object result = jedisPooled.jsonGet(accountCacheKey);
-        return result != null ? result.toString() : "";
+        String result = jedisPooled.get(accountCacheKey);
+        return result != null ? result : "";
     }
 
 
@@ -288,8 +288,8 @@ public class RepositoryBenchmark {
 
     @Benchmark
     public String boardGetById_PureRedis() {
-        Object result = jedisPooled.jsonGet(boardCacheKey);
-        return result != null ? result.toString() : "";
+        String result = jedisPooled.get(boardCacheKey);
+        return result != null ? result : "";
     }
 
 
@@ -316,8 +316,8 @@ public class RepositoryBenchmark {
 
     @Benchmark
     public String postGetById_PureRedis() {
-        Object result = jedisPooled.jsonGet(postCacheKey);
-        return result != null ? result.toString() : "";
+        String result = jedisPooled.get(postCacheKey);
+        return result != null ? result : "";
     }
 
     // ==================== HELPER METHODS ====================

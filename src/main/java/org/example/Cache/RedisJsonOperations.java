@@ -1,21 +1,22 @@
 package org.example.Cache;
 
-import com.google.gson.JsonParser;
 import org.example.Config.IRedisConnectionProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import redis.clients.jedis.JedisPooled;
-import redis.clients.jedis.json.Path2;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Redis operations using simple SET/GET commands for maximum performance.
+ * JSON serialization is handled by Jackson's JsonSerializer.
+ */
 public class RedisJsonOperations {
     private static final Logger logger = LoggerFactory.getLogger(RedisJsonOperations.class);
     private static final long DEFAULT_TTL_SECONDS = 3600;
-    private static final Path2 ROOT_PATH = Path2.ROOT_PATH;
 
     private final IRedisConnectionProvider connectionProvider;
 
@@ -26,21 +27,22 @@ public class RedisJsonOperations {
     private JedisPooled getJedis() {
         JedisPooled jedis = connectionProvider.getJedisPooled();
         if (jedis == null) {
-            throw new IllegalStateException("JedisPooled not available (Sentinel mode not supported for JSON operations)");
+            throw new IllegalStateException("JedisPooled not available");
         }
         return jedis;
     }
 
+    /**
+     * Store entity as JSON string with TTL using atomic SETEX command.
+     */
     public <T> boolean jsonSet(String key, T entity, long ttlSeconds) {
         try {
             JedisPooled jedis = getJedis();
-            // Serialize with Jackson (preserves ObjectId, polymorphic types, dates)
             String json = JsonSerializer.serialize(entity);
-            // Parse to Gson JsonElement so Jedis stores it as proper JSON, not as escaped string
-            // This avoids the double-encoding issue with jsonSetWithEscape
-            jedis.jsonSet(key, ROOT_PATH, JsonParser.parseString(json));
             if (ttlSeconds > 0) {
-                jedis.expire(key, ttlSeconds);
+                jedis.setex(key, ttlSeconds, json);  // Atomic SET + TTL
+            } else {
+                jedis.set(key, json);
             }
             logger.debug("Cached entity at key: {}", key);
             return true;
@@ -54,16 +56,17 @@ public class RedisJsonOperations {
         return jsonSet(key, entity, DEFAULT_TTL_SECONDS);
     }
 
+    /**
+     * Retrieve and deserialize entity from cache.
+     */
     public <T> Optional<T> jsonGet(String key, Class<T> clazz) {
         try {
             JedisPooled jedis = getJedis();
-            // Use jsonGetAsPlainString to get JSON without type wrapping
-            // Then deserialize with our Jackson ObjectMapper for proper type handling
-            Object result = jedis.jsonGet(key, ROOT_PATH);
+            String result = jedis.get(key);
             if (result == null) {
                 return Optional.empty();
             }
-            T entity = JsonSerializer.deserialize(result.toString(), clazz);
+            T entity = JsonSerializer.deserialize(result, clazz);
             return Optional.ofNullable(entity);
         } catch (Exception e) {
             logger.warn("Failed to get JSON at key {}: {}", key, e.getMessage());
@@ -71,44 +74,35 @@ public class RedisJsonOperations {
         }
     }
 
+    /**
+     * Retrieve raw JSON string from cache.
+     */
     public Optional<String> jsonGetRaw(String key) {
         try {
             JedisPooled jedis = getJedis();
-            Object result = jedis.jsonGet(key, ROOT_PATH);
+            String result = jedis.get(key);
             if (result == null) {
                 return Optional.empty();
             }
             logger.debug("Retrieved raw JSON at key: {}", key);
-            return Optional.of(result.toString());
+            return Optional.of(result);
         } catch (Exception e) {
             logger.warn("Failed to get raw JSON at key {}: {}", key, e.getMessage());
             return Optional.empty();
         }
     }
 
-    public Optional<String> jsonGetRaw(String key, String path) {
-        try {
-            JedisPooled jedis = getJedis();
-            Object result = jedis.jsonGet(key, new Path2(path));
-            if (result == null) {
-                return Optional.empty();
-            }
-            logger.debug("Retrieved raw JSON at path {} key: {}", path, key);
-            return Optional.of(result.toString());
-        } catch (Exception e) {
-            logger.warn("Failed to get raw JSON at path {} key {}: {}", path, key, e.getMessage());
-            return Optional.empty();
-        }
-    }
-
+    /**
+     * Retrieve multiple raw JSON strings from cache.
+     */
     public Map<String, String> jsonGetRawMultiple(String... keys) {
         Map<String, String> results = new HashMap<>();
         try {
             JedisPooled jedis = getJedis();
             for (String key : keys) {
-                Object result = jedis.jsonGet(key, ROOT_PATH);
+                String result = jedis.get(key);
                 if (result != null) {
-                    results.put(key, result.toString());
+                    results.put(key, result);
                 }
             }
             logger.debug("Retrieved {} raw JSON entries from {} keys", results.size(), keys.length);
@@ -118,10 +112,13 @@ public class RedisJsonOperations {
         return results;
     }
 
+    /**
+     * Delete cache entry.
+     */
     public boolean jsonDel(String key) {
         try {
             JedisPooled jedis = getJedis();
-            jedis.jsonDel(key);
+            jedis.del(key);
             logger.debug("Deleted cache at key: {}", key);
             return true;
         } catch (Exception e) {
@@ -130,46 +127,9 @@ public class RedisJsonOperations {
         }
     }
 
-    public <T> boolean jsonSetPath(String key, String path, T value) {
-        try {
-            JedisPooled jedis = getJedis();
-            String json = JsonSerializer.serialize(value);
-            // Parse to Gson JsonElement to avoid double-encoding
-            jedis.jsonSet(key, new Path2(path), JsonParser.parseString(json));
-            logger.debug("Updated path {} at key: {}", path, key);
-            return true;
-        } catch (Exception e) {
-            logger.error("Failed to set path {} at key {}: {}", path, key, e.getMessage());
-            return false;
-        }
-    }
-
-    public <T> boolean jsonArrAppend(String key, String path, T element) {
-        try {
-            JedisPooled jedis = getJedis();
-            String json = JsonSerializer.serialize(element);
-            // Parse to Gson JsonElement to avoid double-encoding
-            jedis.jsonArrAppend(key, new Path2(path), JsonParser.parseString(json));
-            logger.debug("Appended to array at path {} key: {}", path, key);
-            return true;
-        } catch (Exception e) {
-            logger.error("Failed to append to array at path {} key {}: {}", path, key, e.getMessage());
-            return false;
-        }
-    }
-
-    public boolean jsonNumIncrBy(String key, String path, long value) {
-        try {
-            JedisPooled jedis = getJedis();
-            jedis.jsonNumIncrBy(key, new Path2(path), value);
-            logger.debug("Incremented {} at path {} key: {}", value, path, key);
-            return true;
-        } catch (Exception e) {
-            logger.error("Failed to increment at path {} key {}: {}", path, key, e.getMessage());
-            return false;
-        }
-    }
-
+    /**
+     * Check if key exists in cache.
+     */
     public boolean exists(String key) {
         try {
             JedisPooled jedis = getJedis();
@@ -180,6 +140,9 @@ public class RedisJsonOperations {
         }
     }
 
+    /**
+     * Delete all keys matching pattern.
+     */
     public int deleteByPattern(String pattern) {
         try {
             JedisPooled jedis = getJedis();

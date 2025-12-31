@@ -168,32 +168,6 @@ class RedisJsonOperationsTest {
         assertFalse(result.isPresent());
     }
 
-    @Test
-    void testJsonGetRaw_WithPath_ReturnsPathValue() {
-        String key = "test:key";
-        String path = "$.posts";
-        String jsonResponse = "[{\"content\":\"test post\"}]";
-
-        when(jedisPooled.jsonGet(eq(key), any(Path2.class))).thenReturn(jsonResponse);
-
-        Optional<String> result = redisJsonOperations.jsonGetRaw(key, path);
-
-        assertTrue(result.isPresent());
-        assertEquals(jsonResponse, result.get());
-    }
-
-    @Test
-    void testJsonGetRaw_WithPath_NotExists_ReturnsEmptyOptional() {
-        String key = "test:key";
-        String path = "$.posts";
-
-        when(jedisPooled.jsonGet(eq(key), any(Path2.class))).thenReturn(null);
-
-        Optional<String> result = redisJsonOperations.jsonGetRaw(key, path);
-
-        assertFalse(result.isPresent());
-    }
-
     // ============ jsonGetRawMultiple Tests ============
 
     @Test
@@ -261,91 +235,6 @@ class RedisJsonOperationsTest {
                 .when(jedisPooled).jsonDel(anyString());
 
         boolean result = redisJsonOperations.jsonDel(key);
-
-        assertFalse(result);
-    }
-
-    // ============ jsonSetPath Tests ============
-
-    @Test
-    void testJsonSetPath_Success_SetsValueAtPath() {
-        String key = "test:key";
-        String path = "$.username";
-        String value = "newuser";
-
-        boolean result = redisJsonOperations.jsonSetPath(key, path, value);
-
-        assertTrue(result);
-        verify(jedisPooled).jsonSetWithEscape(eq(key), any(Path2.class), anyString());
-    }
-
-    @Test
-    void testJsonSetPath_JedisException_ReturnsFalse() {
-        String key = "test:key";
-        String path = "$.username";
-        String value = "newuser";
-
-        doThrow(new RuntimeException("Redis connection failed"))
-                .when(jedisPooled).jsonSetWithEscape(anyString(), any(Path2.class), anyString());
-
-        boolean result = redisJsonOperations.jsonSetPath(key, path, value);
-
-        assertFalse(result);
-    }
-
-    // ============ jsonArrAppend Tests ============
-
-    @Test
-    void testJsonArrAppend_Success_AppendsElement() {
-        String key = "test:key";
-        String path = "$.items";
-        String element = "newItem";
-
-        boolean result = redisJsonOperations.jsonArrAppend(key, path, element);
-
-        assertTrue(result);
-        verify(jedisPooled).jsonArrAppendWithEscape(eq(key), any(Path2.class), anyString());
-    }
-
-    @Test
-    void testJsonArrAppend_JedisException_ReturnsFalse() {
-        String key = "test:key";
-        String path = "$.items";
-        String element = "newItem";
-
-        doThrow(new RuntimeException("Redis connection failed"))
-                .when(jedisPooled).jsonArrAppendWithEscape(anyString(), any(Path2.class), anyString());
-
-        boolean result = redisJsonOperations.jsonArrAppend(key, path, element);
-
-        assertFalse(result);
-    }
-
-    // ============ jsonNumIncrBy Tests ============
-
-    @Test
-    void testJsonNumIncrBy_Success_IncrementsValue() {
-        String key = "test:key";
-        String path = "$.count";
-        long value = 5L;
-
-        boolean result = redisJsonOperations.jsonNumIncrBy(key, path, value);
-
-        assertTrue(result);
-        // Jedis jsonNumIncrBy uses double internally
-        verify(jedisPooled).jsonNumIncrBy(eq(key), any(Path2.class), eq(5.0d));
-    }
-
-    @Test
-    void testJsonNumIncrBy_JedisException_ReturnsFalse() {
-        String key = "test:key";
-        String path = "$.count";
-        long value = 5L;
-
-        doThrow(new RuntimeException("Redis connection failed"))
-                .when(jedisPooled).jsonNumIncrBy(anyString(), any(Path2.class), anyDouble());
-
-        boolean result = redisJsonOperations.jsonNumIncrBy(key, path, value);
 
         assertFalse(result);
     }

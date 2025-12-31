@@ -348,33 +348,17 @@ class CachedAccountRepositoryObjectTest {
     // ============ addBoardIdToAccount Tests ============
 
     @Test
-    void testAddBoardIdToAccount_Success_AppendsToArrayInCache() {
+    void testAddBoardIdToAccount_Success_InvalidatesCache() {
         ObjectId accountId = new ObjectId();
         ObjectId boardId = new ObjectId();
         String cacheKey = CacheKeyBuilder.accountById(accountId);
 
         when(delegate.addBoardIdToAccount(accountId, boardId)).thenReturn(true);
-        when(redis.exists(cacheKey)).thenReturn(true);
 
         boolean result = repository.addBoardIdToAccount(accountId, boardId);
 
         assertTrue(result);
-        verify(redis).jsonArrAppend(cacheKey, "$.boardIds", boardId.toHexString());
-    }
-
-    @Test
-    void testAddBoardIdToAccount_Success_CacheNotExists_NoArrayAppend() {
-        ObjectId accountId = new ObjectId();
-        ObjectId boardId = new ObjectId();
-        String cacheKey = CacheKeyBuilder.accountById(accountId);
-
-        when(delegate.addBoardIdToAccount(accountId, boardId)).thenReturn(true);
-        when(redis.exists(cacheKey)).thenReturn(false);
-
-        boolean result = repository.addBoardIdToAccount(accountId, boardId);
-
-        assertTrue(result);
-        verify(redis, never()).jsonArrAppend(anyString(), anyString(), any());
+        verify(redis).jsonDel(cacheKey);
     }
 
     @Test
@@ -387,7 +371,7 @@ class CachedAccountRepositoryObjectTest {
         boolean result = repository.addBoardIdToAccount(accountId, boardId);
 
         assertFalse(result);
-        verify(redis, never()).jsonArrAppend(anyString(), anyString(), any());
+        verify(redis, never()).jsonDel(anyString());
     }
 
     // ============ removeBoardIdFromAccount Tests ============
@@ -409,18 +393,17 @@ class CachedAccountRepositoryObjectTest {
     // ============ addPostIdToAccount Tests ============
 
     @Test
-    void testAddPostIdToAccount_Success_AppendsToArrayInCache() {
+    void testAddPostIdToAccount_Success_InvalidatesCache() {
         ObjectId accountId = new ObjectId();
         ObjectId postId = new ObjectId();
         String cacheKey = CacheKeyBuilder.accountById(accountId);
 
         when(delegate.addPostIdToAccount(accountId, postId)).thenReturn(true);
-        when(redis.exists(cacheKey)).thenReturn(true);
 
         boolean result = repository.addPostIdToAccount(accountId, postId);
 
         assertTrue(result);
-        verify(redis).jsonArrAppend(cacheKey, "$.postIds", postId.toHexString());
+        verify(redis).jsonDel(cacheKey);
     }
 
     // ============ removePostIdFromAccount Tests ============
@@ -442,18 +425,17 @@ class CachedAccountRepositoryObjectTest {
     // ============ addCommentIdToAccount Tests ============
 
     @Test
-    void testAddCommentIdToAccount_Success_AppendsToArrayInCache() {
+    void testAddCommentIdToAccount_Success_InvalidatesCache() {
         ObjectId accountId = new ObjectId();
         ObjectId commentId = new ObjectId();
         String cacheKey = CacheKeyBuilder.accountById(accountId);
 
         when(delegate.addCommentIdToAccount(accountId, commentId)).thenReturn(true);
-        when(redis.exists(cacheKey)).thenReturn(true);
 
         boolean result = repository.addCommentIdToAccount(accountId, commentId);
 
         assertTrue(result);
-        verify(redis).jsonArrAppend(cacheKey, "$.commentIds", commentId.toHexString());
+        verify(redis).jsonDel(cacheKey);
     }
 
     // ============ removeCommentIdFromAccount Tests ============

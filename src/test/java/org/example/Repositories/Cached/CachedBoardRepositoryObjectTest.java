@@ -238,47 +238,18 @@ class CachedBoardRepositoryObjectTest {
     // ============ addMember Tests ============
 
     @Test
-    void testAddMember_Success_AppendsToMembersArray() {
+    void testAddMember_Success_InvalidatesBoardAndMemberBoardsCache() {
         ObjectId boardId = new ObjectId();
         BoardMember member = createTestMember();
         String cacheKey = CacheKeyBuilder.boardById(boardId);
 
         when(delegate.addMember(boardId, member)).thenReturn(true);
-        when(redis.exists(cacheKey)).thenReturn(true);
 
         boolean result = repository.addMember(boardId, member);
 
         assertTrue(result);
-        verify(redis).jsonArrAppend(eq(cacheKey), eq("$.members"), eq(member));
-    }
-
-    @Test
-    void testAddMember_Success_InvalidatesMemberBoardsCache() {
-        ObjectId boardId = new ObjectId();
-        BoardMember member = createTestMember();
-
-        when(delegate.addMember(boardId, member)).thenReturn(true);
-        when(redis.exists(anyString())).thenReturn(false);
-
-        boolean result = repository.addMember(boardId, member);
-
-        assertTrue(result);
+        verify(redis).jsonDel(cacheKey);
         verify(redis).jsonDel(CacheKeyBuilder.boardsByMember(member.getAccount().getId()));
-    }
-
-    @Test
-    void testAddMember_CacheNotExists_NoArrayAppend() {
-        ObjectId boardId = new ObjectId();
-        BoardMember member = createTestMember();
-        String cacheKey = CacheKeyBuilder.boardById(boardId);
-
-        when(delegate.addMember(boardId, member)).thenReturn(true);
-        when(redis.exists(cacheKey)).thenReturn(false);
-
-        boolean result = repository.addMember(boardId, member);
-
-        assertTrue(result);
-        verify(redis, never()).jsonArrAppend(anyString(), anyString(), any());
     }
 
     @Test
@@ -291,7 +262,6 @@ class CachedBoardRepositoryObjectTest {
         boolean result = repository.addMember(boardId, member);
 
         assertFalse(result);
-        verify(redis, never()).jsonArrAppend(anyString(), anyString(), any());
         verify(redis, never()).jsonDel(anyString());
     }
 
@@ -328,33 +298,17 @@ class CachedBoardRepositoryObjectTest {
     // ============ addPost Tests ============
 
     @Test
-    void testAddPost_Success_AppendsToPostsArray() {
+    void testAddPost_Success_InvalidatesCache() {
         ObjectId boardId = new ObjectId();
         Post post = createTestPost();
         String cacheKey = CacheKeyBuilder.boardById(boardId);
 
         when(delegate.addPost(boardId, post)).thenReturn(true);
-        when(redis.exists(cacheKey)).thenReturn(true);
 
         boolean result = repository.addPost(boardId, post);
 
         assertTrue(result);
-        verify(redis).jsonArrAppend(eq(cacheKey), eq("$.posts"), eq(post));
-    }
-
-    @Test
-    void testAddPost_CacheNotExists_NoArrayAppend() {
-        ObjectId boardId = new ObjectId();
-        Post post = createTestPost();
-        String cacheKey = CacheKeyBuilder.boardById(boardId);
-
-        when(delegate.addPost(boardId, post)).thenReturn(true);
-        when(redis.exists(cacheKey)).thenReturn(false);
-
-        boolean result = repository.addPost(boardId, post);
-
-        assertTrue(result);
-        verify(redis, never()).jsonArrAppend(anyString(), anyString(), any());
+        verify(redis).jsonDel(cacheKey);
     }
 
     // ============ removePost Tests ============

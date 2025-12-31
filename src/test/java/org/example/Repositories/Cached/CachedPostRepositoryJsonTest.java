@@ -253,56 +253,6 @@ class CachedPostRepositoryJsonTest {
         assertTrue(result.contains("[]"), "Result should represent an empty array");
     }
 
-    // ============ getCommentsAsJson Tests ============
-
-    @Test
-    void testGetCommentsAsJson_CacheHit_ReturnsPathJson() {
-        ObjectId postId = new ObjectId();
-        String cacheKey = CacheKeyBuilder.postById(postId);
-        String cachedJson = "[{\"content\":\"Comment 1\"},{\"content\":\"Comment 2\"}]";
-
-        when(redis.jsonGetRaw(cacheKey, "$.comments")).thenReturn(Optional.of(cachedJson));
-
-        Optional<String> result = repository.getCommentsAsJson(postId);
-
-        assertTrue(result.isPresent());
-        assertEquals(cachedJson, result.get());
-        verify(delegate, never()).getById(any());
-    }
-
-    @Test
-    void testGetCommentsAsJson_CacheMiss_CachesPostAndReturnsPath() {
-        Post post = createTestPost();
-        ObjectId postId = new ObjectId();
-        post.setId(postId);
-        String cacheKey = CacheKeyBuilder.postById(postId);
-        String expectedJson = "[{\"content\":\"Comment 1\"}]";
-
-        when(redis.jsonGetRaw(cacheKey, "$.comments"))
-                .thenReturn(Optional.empty())
-                .thenReturn(Optional.of(expectedJson));
-        when(delegate.getById(postId)).thenReturn(post);
-
-        Optional<String> result = repository.getCommentsAsJson(postId);
-
-        assertTrue(result.isPresent());
-        verify(delegate).getById(postId);
-        verify(redis).jsonSet(eq(cacheKey), eq(post));
-    }
-
-    @Test
-    void testGetCommentsAsJson_PostNotFound_ReturnsEmptyOptional() {
-        ObjectId postId = new ObjectId();
-        String cacheKey = CacheKeyBuilder.postById(postId);
-
-        when(redis.jsonGetRaw(cacheKey, "$.comments")).thenReturn(Optional.empty());
-        when(delegate.getById(postId)).thenReturn(null);
-
-        Optional<String> result = repository.getCommentsAsJson(postId);
-
-        assertFalse(result.isPresent());
-    }
-
     // ============ Helper Methods ============
 
     private Post createTestPost() {

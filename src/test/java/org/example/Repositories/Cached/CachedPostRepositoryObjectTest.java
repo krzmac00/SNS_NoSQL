@@ -277,33 +277,17 @@ class CachedPostRepositoryObjectTest {
     // ============ addComment Tests ============
 
     @Test
-    void testAddComment_Success_AppendsToCommentsArray() {
+    void testAddComment_Success_InvalidatesCache() {
         ObjectId postId = new ObjectId();
         Comment comment = createTestComment();
         String cacheKey = CacheKeyBuilder.postById(postId);
 
         when(delegate.addComment(postId, comment)).thenReturn(true);
-        when(redis.exists(cacheKey)).thenReturn(true);
 
         boolean result = repository.addComment(postId, comment);
 
         assertTrue(result);
-        verify(redis).jsonArrAppend(eq(cacheKey), eq("$.comments"), eq(comment));
-    }
-
-    @Test
-    void testAddComment_CacheNotExists_NoArrayAppend() {
-        ObjectId postId = new ObjectId();
-        Comment comment = createTestComment();
-        String cacheKey = CacheKeyBuilder.postById(postId);
-
-        when(delegate.addComment(postId, comment)).thenReturn(true);
-        when(redis.exists(cacheKey)).thenReturn(false);
-
-        boolean result = repository.addComment(postId, comment);
-
-        assertTrue(result);
-        verify(redis, never()).jsonArrAppend(anyString(), anyString(), any());
+        verify(redis).jsonDel(cacheKey);
     }
 
     @Test
@@ -316,7 +300,7 @@ class CachedPostRepositoryObjectTest {
         boolean result = repository.addComment(postId, comment);
 
         assertFalse(result);
-        verify(redis, never()).jsonArrAppend(anyString(), anyString(), any());
+        verify(redis, never()).jsonDel(anyString());
     }
 
     // ============ updateComment Tests ============
