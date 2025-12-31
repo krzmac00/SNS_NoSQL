@@ -19,12 +19,12 @@ public interface PostByBoardDao {
     @Delete
     void delete(PostByBoard post);
 
-    @Query("SELECT * FROM posts_by_board WHERE board_id = ?0")
+    @Query("SELECT * FROM posts_by_board WHERE board_id = :boardId")
     PagingIterable<PostByBoard> findByBoardId(UUID boardId);
 
-    @Query("DELETE FROM posts_by_board WHERE board_id = ?0 AND created_at = ?1 AND id = ?2")
+    @Query("DELETE FROM posts_by_board WHERE board_id = :boardId AND created_at = :createdAt AND id = :id")
     void deleteByBoardIdAndCreatedAtAndId(UUID boardId, Instant createdAt, UUID id);
 
-    @Query("DELETE FROM posts_by_board WHERE board_id = ?0")
+    @Query("DELETE FROM posts_by_board WHERE board_id = :boardId")
     void deleteByBoardId(UUID boardId);
 }

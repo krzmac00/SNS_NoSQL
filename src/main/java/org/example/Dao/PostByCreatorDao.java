@@ -16,9 +16,9 @@ public interface PostByCreatorDao {
     @Delete
     void delete(PostByCreator post);
 
-    @Query("SELECT * FROM posts_by_creator WHERE creator_id = ?0")
+    @Query("SELECT * FROM posts_by_creator WHERE creator_id = :creatorId")
     PagingIterable<PostByCreator> findByCreatorId(UUID creatorId);
 
-    @Query("DELETE FROM posts_by_creator WHERE creator_id = ?0 AND created_at = ?1 AND id = ?2")
+    @Query("DELETE FROM posts_by_creator WHERE creator_id = :creatorId AND created_at = :createdAt AND id = :id")
     void deleteByCreatorIdAndCreatedAtAndId(UUID creatorId, Instant createdAt, UUID id);
 }

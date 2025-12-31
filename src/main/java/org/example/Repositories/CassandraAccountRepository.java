@@ -119,10 +119,19 @@ public class CassandraAccountRepository implements IAccountRepository {
     public void addBoardIdToAccount(UUID accountId, UUID boardId) {
         Account account = accountDao.findById(accountId);
         if (account != null) {
-            accountDao.addBoardId(accountId, boardId);
+            // Add to the set and update
+            if (account.getBoardIds() == null) {
+                account.setBoardIds(new HashSet<>());
+            }
+            account.getBoardIds().add(boardId);
+            accountDao.update(account);
+
             // Also update email table
             AccountByEmail abe = accountByEmailDao.findByEmail(account.getEmail());
             if (abe != null) {
+                if (abe.getBoardIds() == null) {
+                    abe.setBoardIds(new HashSet<>());
+                }
                 abe.getBoardIds().add(boardId);
                 accountByEmailDao.update(abe);
             }
@@ -133,11 +142,18 @@ public class CassandraAccountRepository implements IAccountRepository {
     public void removeBoardIdFromAccount(UUID accountId, UUID boardId) {
         Account account = accountDao.findById(accountId);
         if (account != null) {
-            accountDao.removeBoardId(accountId, boardId);
+            // Remove from the set and update
+            if (account.getBoardIds() != null) {
+                account.getBoardIds().remove(boardId);
+            }
+            accountDao.update(account);
+
             // Also update email table
             AccountByEmail abe = accountByEmailDao.findByEmail(account.getEmail());
             if (abe != null) {
-                abe.getBoardIds().remove(boardId);
+                if (abe.getBoardIds() != null) {
+                    abe.getBoardIds().remove(boardId);
+                }
                 accountByEmailDao.update(abe);
             }
         }

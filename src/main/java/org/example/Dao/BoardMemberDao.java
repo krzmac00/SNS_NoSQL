@@ -18,12 +18,12 @@ public interface BoardMemberDao {
     @Delete
     void delete(BoardMember member);
 
-    @Query("SELECT * FROM board_members WHERE board_id = ?0")
+    @Query("SELECT * FROM board_members WHERE board_id = :boardId")
     PagingIterable<BoardMember> findByBoardId(UUID boardId);
 
-    @Query("DELETE FROM board_members WHERE board_id = ?0 AND account_id = ?1")
+    @Query("DELETE FROM board_members WHERE board_id = :boardId AND account_id = :accountId")
     void deleteByBoardIdAndAccountId(UUID boardId, UUID accountId);
 
-    @Query("DELETE FROM board_members WHERE board_id = ?0")
+    @Query("DELETE FROM board_members WHERE board_id = :boardId")
     void deleteByBoardId(UUID boardId);
 }

@@ -18,9 +18,9 @@ public interface PostReactionDao {
     @Delete
     void delete(PostReaction reaction);
 
-    @Query("SELECT * FROM post_reactions WHERE post_id = ?0")
+    @Query("SELECT * FROM post_reactions WHERE post_id = :postId")
     PagingIterable<PostReaction> findByPostId(UUID postId);
 
-    @Query("DELETE FROM post_reactions WHERE post_id = ?0")
+    @Query("DELETE FROM post_reactions WHERE post_id = :postId")
     void deleteByPostId(UUID postId);
 }

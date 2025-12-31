@@ -18,9 +18,9 @@ public interface CommentReactionDao {
     @Delete
     void delete(CommentReaction reaction);
 
-    @Query("SELECT * FROM comment_reactions WHERE post_id = ?0 AND comment_id = ?1")
+    @Query("SELECT * FROM comment_reactions WHERE post_id = :postId AND comment_id = :commentId")
     PagingIterable<CommentReaction> findByPostIdAndCommentId(UUID postId, UUID commentId);
 
-    @Query("DELETE FROM comment_reactions WHERE post_id = ?0 AND comment_id = ?1")
+    @Query("DELETE FROM comment_reactions WHERE post_id = :postId AND comment_id = :commentId")
     void deleteByPostIdAndCommentId(UUID postId, UUID commentId);
 }

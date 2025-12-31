@@ -22,12 +22,12 @@ public interface CommentDao {
     @Delete
     void delete(Comment comment);
 
-    @Query("SELECT * FROM comments WHERE post_id = ?0")
+    @Query("SELECT * FROM comments WHERE post_id = :postId")
     PagingIterable<Comment> findByPostId(UUID postId);
 
-    @Query("DELETE FROM comments WHERE post_id = ?0 AND created_at = ?1 AND id = ?2")
+    @Query("DELETE FROM comments WHERE post_id = :postId AND created_at = :createdAt AND id = :id")
     void deleteByPostIdAndCreatedAtAndId(UUID postId, Instant createdAt, UUID id);
 
-    @Query("DELETE FROM comments WHERE post_id = ?0")
+    @Query("DELETE FROM comments WHERE post_id = :postId")
     void deleteByPostId(UUID postId);
 }
