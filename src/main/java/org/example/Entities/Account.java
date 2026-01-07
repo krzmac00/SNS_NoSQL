@@ -1,11 +1,18 @@
 package org.example.Entities;
 
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import org.bson.types.ObjectId;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "accountType")
+@JsonSubTypes({
+        @JsonSubTypes.Type(value = User.class, name = "USER"),
+        @JsonSubTypes.Type(value = Admin.class, name = "ADMIN")
+})
 public abstract class Account {
     private ObjectId id;
     private String username;

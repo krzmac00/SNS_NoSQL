@@ -1,0 +1,13 @@
+Benchmark                                      Mode  Cnt  Score   Error   Units
+RedisBenchmarkNoCache.readAccountNoCache      thrpt    3  1,575 ± 0,205  ops/ms
+RedisBenchmarkNoCache.readBoardNoCache        thrpt    3  1,623 ± 1,316  ops/ms
+RedisBenchmarkNoCache.readPostNoCache         thrpt    3  1,694 ± 1,096  ops/ms
+RedisBenchmarkWithCache.readAccountWithCache  thrpt    3  0,870 ± 0,493  ops/ms
+RedisBenchmarkWithCache.readBoardWithCache    thrpt    3  0,916 ± 0,268  ops/ms
+RedisBenchmarkWithCache.readPostWithCache     thrpt    3  0,848 ± 0,590  ops/ms
+RedisBenchmarkNoCache.readAccountNoCache       avgt    3  0,592 ± 0,052   ms/op
+RedisBenchmarkNoCache.readBoardNoCache         avgt    3  0,597 ± 0,025   ms/op
+RedisBenchmarkNoCache.readPostNoCache          avgt    3  0,605 ± 0,219   ms/op
+RedisBenchmarkWithCache.readAccountWithCache   avgt    3  1,132 ± 0,381   ms/op
+RedisBenchmarkWithCache.readBoardWithCache     avgt    3  1,153 ± 0,249   ms/op
+RedisBenchmarkWithCache.readPostWithCache      avgt    3  1,142 ± 0,334   ms/op
