@@ -208,4 +208,11 @@ public class RedisAccountRepository extends AbstractRedisRepository {
     public MongoAccountRepository getMongoRepository() {
         return mongoRepository;
     }
+
+    public String getByIdAsJson(ObjectId id) {
+        if (id == null) {
+            return null;
+        }
+        return getJsonFromCache(CACHE_PREFIX + id.toHexString());
+    }
 }

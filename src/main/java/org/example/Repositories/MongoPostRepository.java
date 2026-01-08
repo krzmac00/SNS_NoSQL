@@ -159,4 +159,9 @@ public class MongoPostRepository implements MongoRepository<Post> {
         logger.info("Deleted {} posts for creator {}", result.getDeletedCount(), creator.getId());
         return result.getDeletedCount() > 0;
     }
+
+    public String getByIdAsJson(ObjectId id) {
+        Document doc = collection.find(Filters.eq("_id", id)).first();
+        return doc != null ? doc.toJson() : null;
+    }
 }

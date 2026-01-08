@@ -162,4 +162,9 @@ public class MongoAccountRepository implements MongoRepository<Account> {
         );
         return result.getModifiedCount() > 0;
     }
+
+    public String getByIdAsJson(ObjectId id) {
+        Document doc = collection.find(Filters.eq("_id", id)).first();
+        return doc != null ? doc.toJson() : null;
+    }
 }

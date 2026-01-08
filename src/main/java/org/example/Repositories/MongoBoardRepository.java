@@ -149,4 +149,9 @@ public class MongoBoardRepository implements MongoRepository<Board> {
         }
         return boards;
     }
+
+    public String getByIdAsJson(ObjectId id) {
+        Document doc = collection.find(Filters.eq("_id", id)).first();
+        return doc != null ? doc.toJson() : null;
+    }
 }

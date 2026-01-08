@@ -87,4 +87,20 @@ public class RedisBenchmarkNoCache {
     public Post readPostNoCache() {
         return mongoPostRepo.getById(testPost.getId());
     }
+
+    // JSON retrieval benchmarks - no deserialization overhead
+    @Benchmark
+    public String readAccountAsJson() {
+        return mongoAccountRepo.getByIdAsJson(testUser.getId());
+    }
+
+    @Benchmark
+    public String readBoardAsJson() {
+        return mongoBoardRepo.getByIdAsJson(testBoard.getId());
+    }
+
+    @Benchmark
+    public String readPostAsJson() {
+        return mongoPostRepo.getByIdAsJson(testPost.getId());
+    }
 }

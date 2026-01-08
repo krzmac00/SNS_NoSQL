@@ -102,4 +102,36 @@ public class RedisBenchmarkWithCache {
     public Post readPostWithCache() {
         return redisPostRepo.getById(testPost.getId());
     }
+
+    // JSON retrieval benchmarks - no deserialization overhead
+    @Benchmark
+    public String readAccountAsJsonFromRedis() {
+        return redisAccountRepo.getByIdAsJson(testUser.getId());
+    }
+
+    @Benchmark
+    public String readBoardAsJsonFromRedis() {
+        return redisBoardRepo.getByIdAsJson(testBoard.getId());
+    }
+
+    @Benchmark
+    public String readPostAsJsonFromRedis() {
+        return redisPostRepo.getByIdAsJson(testPost.getId());
+    }
+
+    // MongoDB JSON retrieval for comparison
+    @Benchmark
+    public String readAccountAsJsonFromMongo() {
+        return mongoAccountRepo.getByIdAsJson(testUser.getId());
+    }
+
+    @Benchmark
+    public String readBoardAsJsonFromMongo() {
+        return mongoBoardRepo.getByIdAsJson(testBoard.getId());
+    }
+
+    @Benchmark
+    public String readPostAsJsonFromMongo() {
+        return mongoPostRepo.getByIdAsJson(testPost.getId());
+    }
 }

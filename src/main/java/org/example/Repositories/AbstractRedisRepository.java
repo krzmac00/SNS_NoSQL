@@ -100,6 +100,15 @@ public abstract class AbstractRedisRepository {
         }
     }
 
+    protected String getJsonFromCache(String key) {
+        try (Jedis jedis = redisConnectionManager.getConnection(false)) {
+            return jedis.get(key);
+        } catch (JedisConnectionException e) {
+            logger.warn("Redis connection failed during JSON get: {}", e.getMessage());
+            return null;
+        }
+    }
+
     protected void deleteFromCache(String key) {
         try (Jedis jedis = redisConnectionManager.getConnection(true)) {
             jedis.del(key);
