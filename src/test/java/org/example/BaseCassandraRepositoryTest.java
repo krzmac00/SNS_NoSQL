@@ -50,7 +50,7 @@ public abstract class BaseCassandraRepositoryTest {
         // Create keyspace
         initSession.execute(String.format(
                 "CREATE KEYSPACE IF NOT EXISTS %s WITH replication = " +
-                "{'class': 'SimpleStrategy', 'replication_factor': 1}", KEYSPACE));
+                "{'class': 'NetworkTopologyStrategy', 'dc1': 3}", KEYSPACE));
 
         // Read and execute schema.cql
         try {
