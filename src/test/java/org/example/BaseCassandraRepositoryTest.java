@@ -24,7 +24,7 @@ public abstract class BaseCassandraRepositoryTest {
         DriverConfigLoader configLoader = DriverConfigLoader.programmaticBuilder()
                 .withDuration(DefaultDriverOption.REQUEST_TIMEOUT, Duration.ofSeconds(30))
                 .withDuration(DefaultDriverOption.CONNECTION_INIT_QUERY_TIMEOUT, Duration.ofSeconds(30))
-                .withString(DefaultDriverOption.REQUEST_CONSISTENCY, "LOCAL_ONE")
+                .withString(DefaultDriverOption.REQUEST_CONSISTENCY, "LOCAL_QUORUM")
                 .build();
 
         // First connect without keyspace to create schema
