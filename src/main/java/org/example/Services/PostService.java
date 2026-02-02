@@ -2,6 +2,7 @@ package org.example.Services;
 
 import org.bson.types.ObjectId;
 import org.example.Entities.*;
+import org.example.Kafka.KafkaProducerService;
 import org.example.Repositories.MongoAccountRepository;
 import org.example.Repositories.MongoBoardRepository;
 import org.example.Repositories.MongoPostRepository;
@@ -18,12 +19,14 @@ public class PostService implements IPostService {
     private final MongoPostRepository postRepository;
     private final MongoAccountRepository accountRepository;
     private final MongoBoardRepository boardRepository;
+    private final KafkaProducerService kafkaProducerService;
 
     public PostService(MongoPostRepository postRepository, MongoAccountRepository accountRepository,
-                       MongoBoardRepository boardRepository) {
+                       MongoBoardRepository boardRepository, KafkaProducerService kafkaProducerService) {
         this.postRepository = postRepository;
         this.accountRepository = accountRepository;
         this.boardRepository = boardRepository;
+        this.kafkaProducerService = kafkaProducerService;
     }
 
     @Override
@@ -50,6 +53,15 @@ public class PostService implements IPostService {
             post.setCreatedAt(Instant.now());
             postRepository.create(post);
             logger.info("Created post with id: {}", post.getId());
+
+            // Send to Kafka after successful MongoDB insert
+            try {
+                kafkaProducerService.sendPostCreated(post);
+            } catch (Exception e) {
+                logger.error("Failed to send Kafka message for post {}: {}",
+                        post.getId(), e.getMessage());
+            }
+
             return Optional.of(post);
         } catch (Exception e) {
             logger.error("Error creating post: {}", e.getMessage());

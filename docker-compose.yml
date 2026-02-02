@@ -1,7 +1,7 @@
 version: '3.8'
 
 services:
-  # ============ MongoDB Replica Set ============
+
   mongo1:
     image: mongo:8.0
     container_name: mongo1
@@ -75,162 +75,111 @@ services:
          })
        "
 
-  # ============ Redis Master ============
-  redis-master:
-    image: redis/redis-stack:latest
-    container_name: redis-master
-    network_mode: host
-    command: >
-      redis-server
-      --port 6379
-      --maxmemory 512mb
-      --maxmemory-policy allkeys-lfu
-      --bind 0.0.0.0
-      --protected-mode no
-      --appendonly yes
-      --save 900 1
-      --save 300 10
-      --save 60 10000
-    volumes:
-      - redis_master_data:/data
-    restart: unless-stopped
+  kafka1:
+    image: apache/kafka:3.9.0
+    container_name: kafka1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka1:9093,2@kafka2:9093,3@kafka3:9093
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 2
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 2
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+    ports:
+      - "9092:9092"
+    networks:
+      - mongo-cluster
     healthcheck:
-      test: ["CMD", "redis-cli", "-p", "6379", "ping"]
-      interval: 5s
-      timeout: 3s
+      test: ["CMD", "kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 5s
       retries: 5
 
-  # ============ Redis Replica 1 ============
-  redis-replica-1:
-    image: redis/redis-stack:latest
-    container_name: redis-replica-1
-    network_mode: host
-    command: >
-      sh -c "sleep 5 &&
-      redis-server
-      --port 6380
-      --replicaof 127.0.0.1 6379
-      --maxmemory 512mb
-      --maxmemory-policy allkeys-lfu
-      --bind 0.0.0.0
-      --protected-mode no
-      --replica-read-only yes
-      --appendonly yes"
-    volumes:
-      - redis_replica1_data:/data
-    restart: unless-stopped
+  kafka2:
+    image: apache/kafka:3.9.0
+    container_name: kafka2
+    environment:
+      KAFKA_NODE_ID: 2
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka1:9093,2@kafka2:9093,3@kafka3:9093
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 2
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 2
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+    ports:
+      - "9093:9092"
+    networks:
+      - mongo-cluster
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kafka3:
+    image: apache/kafka:3.9.0
+    container_name: kafka3
+    environment:
+      KAFKA_NODE_ID: 3
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9094
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka1:9093,2@kafka2:9093,3@kafka3:9093
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 2
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 2
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+    ports:
+      - "9094:9092"
+    networks:
+      - mongo-cluster
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kafka-init:
+    image: apache/kafka:3.9.0
+    container_name: kafka-init
+    networks:
+      - mongo-cluster
     depends_on:
-      redis-master:
+      kafka1:
         condition: service_healthy
-
-  # ============ Redis Replica 2 ============
-  redis-replica-2:
-    image: redis/redis-stack:latest
-    container_name: redis-replica-2
-    network_mode: host
-    command: >
-      sh -c "sleep 5 &&
-      redis-server
-      --port 6381
-      --replicaof 127.0.0.1 6379
-      --maxmemory 512mb
-      --maxmemory-policy allkeys-lfu
-      --bind 0.0.0.0
-      --protected-mode no
-      --replica-read-only yes
-      --appendonly yes"
-    volumes:
-      - redis_replica2_data:/data
-    restart: unless-stopped
-    depends_on:
-      redis-master:
+      kafka2:
         condition: service_healthy
-
-  # ============ Redis Sentinel 1 ============
-  redis-sentinel-1:
-    image: redis:7.2-alpine
-    container_name: redis-sentinel-1
-    network_mode: host
-    command:
-      - sh
-      - -c
-      - |
-        sleep 15
-        printf "port 26379\n\
-        sentinel monitor mymaster 127.0.0.1 6379 2\n\
-        sentinel down-after-milliseconds mymaster 5000\n\
-        sentinel parallel-syncs mymaster 1\n\
-        sentinel failover-timeout mymaster 10000\n\
-        bind 0.0.0.0\n\
-        protected-mode no\n\
-        sentinel announce-ip 192.168.18.59\n\
-        sentinel announce-port 26379\n" > /tmp/sentinel.conf
-        redis-sentinel /tmp/sentinel.conf
-    restart: unless-stopped
-    depends_on:
-      - redis-master
-      - redis-replica-1
-      - redis-replica-2
-
-  # ============ Redis Sentinel 2 ============
-  redis-sentinel-2:
-    image: redis:7.2-alpine
-    container_name: redis-sentinel-2
-    network_mode: host
-    command:
-      - sh
-      - -c
-      - |
-        sleep 15
-        printf "port 26380\n\
-        sentinel monitor mymaster 127.0.0.1 6379 2\n\
-        sentinel down-after-milliseconds mymaster 5000\n\
-        sentinel parallel-syncs mymaster 1\n\
-        sentinel failover-timeout mymaster 10000\n\
-        bind 0.0.0.0\n\
-        protected-mode no\n\
-        sentinel announce-ip 192.168.18.59\n\
-        sentinel announce-port 26380\n" > /tmp/sentinel.conf
-        redis-sentinel /tmp/sentinel.conf
-    restart: unless-stopped
-    depends_on:
-      - redis-master
-      - redis-replica-1
-      - redis-replica-2
-
-  # ============ Redis Sentinel 3 ============
-  redis-sentinel-3:
-    image: redis:7.2-alpine
-    container_name: redis-sentinel-3
-    network_mode: host
-    command:
-      - sh
-      - -c
-      - |
-        sleep 15
-        printf "port 26381\n\
-        sentinel monitor mymaster 127.0.0.1 6379 2\n\
-        sentinel down-after-milliseconds mymaster 5000\n\
-        sentinel parallel-syncs mymaster 1\n\
-        sentinel failover-timeout mymaster 10000\n\
-        bind 0.0.0.0\n\
-        protected-mode no\n\
-        sentinel announce-ip 192.168.18.59\n\
-        sentinel announce-port 26381\n" > /tmp/sentinel.conf
-        redis-sentinel /tmp/sentinel.conf
-    restart: unless-stopped
-    depends_on:
-      - redis-master
-      - redis-replica-1
-      - redis-replica-2
+      kafka3:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command: |
+      "
+      kafka-topics.sh --create --if-not-exists --topic boards --bootstrap-server kafka1:9092 --partitions 3 --replication-factor 2
+      kafka-topics.sh --create --if-not-exists --topic posts --bootstrap-server kafka1:9092 --partitions 3 --replication-factor 2
+      echo 'Topics created successfully'
+      "
 
 volumes:
   mongo1_data:
   mongo2_data:
   mongo3_data:
-  redis_master_data:
-  redis_replica1_data:
-  redis_replica2_data:
 
 networks:
   mongo-cluster:

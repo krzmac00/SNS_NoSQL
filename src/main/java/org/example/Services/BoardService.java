@@ -4,6 +4,7 @@ import com.mongodb.client.ClientSession;
 import com.mongodb.client.MongoClient;
 import org.bson.types.ObjectId;
 import org.example.Entities.*;
+import org.example.Kafka.KafkaProducerService;
 import org.example.Repositories.MongoAccountRepository;
 import org.example.Repositories.MongoBoardRepository;
 import org.example.Repositories.MongoPostRepository;
@@ -21,13 +22,16 @@ public class BoardService implements IBoardService {
     private final MongoAccountRepository accountRepository;
     private final MongoPostRepository postRepository;
     private final MongoClient mongoClient;
+    private final KafkaProducerService kafkaProducerService;
 
     public BoardService(MongoBoardRepository boardRepository, MongoAccountRepository accountRepository,
-                        MongoPostRepository postRepository, MongoClient mongoClient) {
+                        MongoPostRepository postRepository, MongoClient mongoClient,
+                        KafkaProducerService kafkaProducerService) {
         this.boardRepository = boardRepository;
         this.accountRepository = accountRepository;
         this.postRepository = postRepository;
         this.mongoClient = mongoClient;
+        this.kafkaProducerService = kafkaProducerService;
     }
 
     @Override
@@ -50,6 +54,16 @@ public class BoardService implements IBoardService {
                 accountRepository.addBoardIdToAccount(ownerId, board.getId());
 
                 logger.info("Created board with id: {} and owner: {}", board.getId(), ownerId);
+
+                // Send to Kafka after successful MongoDB transaction
+                try {
+                    kafkaProducerService.sendBoardCreated(board);
+                } catch (Exception e) {
+                    logger.error("Failed to send Kafka message for board {}: {}",
+                            board.getId(), e.getMessage());
+                    // Note: MongoDB transaction already committed
+                }
+
                 return Optional.of(board);
             });
         } catch (Exception e) {

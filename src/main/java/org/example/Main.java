@@ -1,11 +1,15 @@
 package org.example;
 
 import com.mongodb.client.MongoDatabase;
+import org.bson.types.ObjectId;
 import org.example.Config.MongoDBConnectionManager;
 import org.example.Entities.*;
+import org.example.Kafka.KafkaProducerService;
 import org.example.Repositories.MongoAccountRepository;
 import org.example.Repositories.MongoBoardRepository;
 import org.example.Repositories.MongoPostRepository;
+import org.example.Services.BoardService;
+import org.example.Services.PostService;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -25,6 +29,12 @@ public class Main {
         MongoAccountRepository accountRepository = new MongoAccountRepository(database);
         MongoBoardRepository boardRepository = new MongoBoardRepository(database);
         MongoPostRepository postRepository = new MongoPostRepository(database);
+
+        KafkaProducerService kafkaProducerService = new KafkaProducerService();
+        BoardService boardService = new BoardService(boardRepository, accountRepository,
+                postRepository, connectionManager.getMongoClient(), kafkaProducerService);
+        PostService postService = new PostService(postRepository, accountRepository,
+                boardRepository, kafkaProducerService);
 
         System.out.println("Populating database with sample data...");
 
@@ -51,14 +61,10 @@ public class Main {
 
         for (int i = 0; i < boardNames.length; i++) {
             Account owner = accounts.get(i % accounts.size());
-            AccountSnapshot ownerSnapshot = AccountSnapshot.fromAccount(owner);
-            Board board = new Board(boardNames[i], ownerSnapshot);
-            BoardMember ownerMember = BoardMember.fromAccount(owner, Instant.now());
-            board.addMember(ownerMember);
-            boardRepository.create(board);
-            accountRepository.addBoardIdToAccount(owner.getId(), board.getId());
-            boards.add(board);
-            System.out.println("Created board: " + board.getName() + " (owner: " + owner.getEmail() + ")");
+            boardService.createBoard(boardNames[i], owner.getId()).ifPresent(board -> {
+                boards.add(board);
+                System.out.println("Created board: " + board.getName() + " (owner: " + owner.getEmail() + ")");
+            });
         }
 
         Random random = new Random(42);
@@ -105,16 +111,16 @@ public class Main {
         };
 
         for (int i = 0; i < 15; i++) {
-            Board board = boards.get(i % boards.size());
+            final Board board = boards.get(i % boards.size());
             List<BoardMember> members = board.getMembers();
             BoardMember creatorMember = members.get(random.nextInt(members.size()));
-            AccountSnapshot creatorSnapshot = creatorMember.getAccount();
-            BoardSnapshot boardSnapshot = BoardSnapshot.fromBoard(board);
+            ObjectId creatorId = creatorMember.getAccount().getId();
+            final String content = postContents[i];
 
-            Post post = new Post(postContents[i], creatorSnapshot, boardSnapshot);
-            postRepository.create(post);
-            posts.add(post);
-            System.out.println("Created post in '" + board.getName() + "': " + postContents[i].substring(0, Math.min(30, postContents[i].length())) + "...");
+            postService.createPost(creatorId, board.getId(), content).ifPresent(post -> {
+                posts.add(post);
+                System.out.println("Created post in '" + board.getName() + "': " + content.substring(0, Math.min(30, content.length())) + "...");
+            });
         }
 
         String[] commentContents = {
@@ -178,6 +184,7 @@ public class Main {
         database.getCollection("accounts").drop();
         System.out.println("All collections cleared.");
 
+        kafkaProducerService.close();
         connectionManager.close();
         System.out.println("Application finished.");
     }
