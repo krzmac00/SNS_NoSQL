@@ -1,0 +1,86 @@
+{
+  "type": "record",
+  "name": "BoardCreated",
+  "namespace": "org.example.kafka.events",
+  "doc": "Event published when a new board is created in the SNS system",
+  "fields": [
+    {
+      "name": "messageId",
+      "type": "string",
+      "doc": "Unique identifier for this message (UUID format)"
+    },
+    {
+      "name": "timestamp",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Time when this event was created"
+    },
+    {
+      "name": "eventType",
+      "type": "string",
+      "default": "BOARD_CREATED",
+      "doc": "Type of event, always BOARD_CREATED for this schema"
+    },
+    {
+      "name": "board",
+      "type": {
+        "type": "record",
+        "name": "Board",
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "doc": "MongoDB ObjectId as hex string"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "doc": "Name of the board"
+          },
+          {
+            "name": "owner",
+            "type": {
+              "type": "record",
+              "name": "AccountSnapshot",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "string",
+                  "doc": "MongoDB ObjectId of the account"
+                },
+                {
+                  "name": "username",
+                  "type": "string",
+                  "doc": "Username of the account"
+                },
+                {
+                  "name": "email",
+                  "type": "string",
+                  "doc": "Email of the account"
+                }
+              ]
+            },
+            "doc": "Snapshot of the board owner's account"
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "type": "long",
+              "logicalType": "timestamp-millis"
+            },
+            "doc": "When the board was created"
+          },
+          {
+            "name": "version",
+            "type": "int",
+            "default": 0,
+            "doc": "Optimistic locking version"
+          }
+        ]
+      },
+      "doc": "The board that was created"
+    }
+  ]
+}

@@ -1,23 +1,24 @@
 package org.example.Kafka;
 
+import org.apache.avro.specific.SpecificRecord;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.clients.producer.RecordMetadata;
 import org.example.Entities.Board;
 import org.example.Entities.Post;
-import org.example.Kafka.Messages.BoardMessage;
-import org.example.Kafka.Messages.PostMessage;
+import org.example.kafka.events.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
+import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 
 public class KafkaProducerService implements AutoCloseable {
     private static final Logger logger = LoggerFactory.getLogger(KafkaProducerService.class);
-    private final KafkaProducer<String, String> producer;
+    private final KafkaProducer<String, SpecificRecord> producer;
     private final String boardsTopic;
     private final String postsTopic;
 
@@ -38,6 +39,7 @@ public class KafkaProducerService implements AutoCloseable {
 
             Properties producerProps = new Properties();
             producerProps.put("bootstrap.servers", props.getProperty("bootstrap.servers"));
+            producerProps.put("schema.registry.url", props.getProperty("schema.registry.url"));
             producerProps.put("acks", props.getProperty("producer.acks"));
             producerProps.put("retries", props.getProperty("producer.retries"));
             producerProps.put("enable.idempotence", props.getProperty("producer.enable.idempotence"));
@@ -57,36 +59,85 @@ public class KafkaProducerService implements AutoCloseable {
     }
 
     public void sendBoardCreated(Board board) throws Exception {
-        BoardMessage message = BoardMessage.fromBoard(board);
-        String json = message.toJson();
-        String key = board.getId().toHexString();
+        AccountSnapshot ownerSnapshot = AccountSnapshot.newBuilder()
+                .setId(board.getOwner().getId().toHexString())
+                .setUsername(board.getOwner().getUsername())
+                .setEmail(board.getOwner().getEmail())
+                .build();
 
-        ProducerRecord<String, String> record = new ProducerRecord<>(boardsTopic, key, json);
+        org.example.kafka.events.Board avroBoard = org.example.kafka.events.Board.newBuilder()
+                .setId(board.getId().toHexString())
+                .setName(board.getName())
+                .setOwner(ownerSnapshot)
+                .setCreatedAt(board.getCreatedAt())
+                .setVersion(board.getVersion())
+                .build();
+
+        BoardCreated event = BoardCreated.newBuilder()
+                .setMessageId(UUID.randomUUID().toString())
+                .setTimestamp(java.time.Instant.ofEpochMilli(System.currentTimeMillis()))
+                .setEventType("BOARD_CREATED")
+                .setBoard(avroBoard)
+                .build();
+
+        String key = board.getId().toHexString();
+        ProducerRecord<String, SpecificRecord> record = new ProducerRecord<>(boardsTopic, key, event);
 
         try {
             RecordMetadata metadata = producer.send(record).get();
-            logger.info("Sent board message to Kafka - Topic: {}, Partition: {}, Offset: {}, Key: {}",
-                    metadata.topic(), metadata.partition(), metadata.offset(), key);
+            logger.info("Sent board Avro message to Kafka - Topic: {}, Partition: {}, Offset: {}, Key: {}, Schema: {}",
+                    metadata.topic(), metadata.partition(), metadata.offset(), key, event.getSchema().getName());
         } catch (InterruptedException | ExecutionException e) {
-            logger.error("Failed to send board message to Kafka: {}", e.getMessage());
-            throw new Exception("Failed to send board message to Kafka", e);
+            logger.error("Failed to send board Avro message to Kafka: {}", e.getMessage());
+            throw new Exception("Failed to send board Avro message to Kafka", e);
         }
     }
 
     public void sendCreatedPost(Post post) throws Exception {
-        PostMessage message = PostMessage.fromPost(post);
-        String json = message.toJson();
-        String key = post.getId().toHexString();
+        PostAccountSnapshot creatorSnapshot = PostAccountSnapshot.newBuilder()
+                .setId(post.getCreator().getId().toHexString())
+                .setUsername(post.getCreator().getUsername())
+                .setEmail(post.getCreator().getEmail())
+                .build();
 
-        ProducerRecord<String, String> record = new ProducerRecord<>(postsTopic, key, json);
+        PostBoardOwnerSnapshot boardOwnerSnapshot = PostBoardOwnerSnapshot.newBuilder()
+                .setId(post.getBoard().getOwner().getId().toHexString())
+                .setUsername(post.getBoard().getOwner().getUsername())
+                .setEmail(post.getBoard().getOwner().getEmail())
+                .build();
+
+        PostBoardSnapshot boardSnapshot = PostBoardSnapshot.newBuilder()
+                .setId(post.getBoard().getId().toHexString())
+                .setName(post.getBoard().getName())
+                .setOwner(boardOwnerSnapshot)
+                .build();
+
+        PostData postData = PostData.newBuilder()
+                .setId(post.getId().toHexString())
+                .setContent(post.getContent())
+                .setCreator(creatorSnapshot)
+                .setBoard(boardSnapshot)
+                .setCreatedAt(post.getCreatedAt())
+                .setVersion(post.getVersion())
+                .build();
+
+        PostCreated event = PostCreated.newBuilder()
+                .setMessageId(UUID.randomUUID().toString())
+                .setTimestamp(java.time.Instant.ofEpochMilli(System.currentTimeMillis()))
+                .setEventType("POST_CREATED")
+                .setPost(postData)
+                .build();
+
+        String key = post.getId().toHexString();
+        ProducerRecord<String, SpecificRecord> record = new ProducerRecord<>(postsTopic, key, event);
 
         try {
             RecordMetadata metadata = producer.send(record).get();
-            logger.info("Sent post message to Kafka - Topic: {}, Partition: {}, Offset: {}, Key: {}",
-                    metadata.topic(), metadata.partition(), metadata.offset(), key);
+            logger.info("Sent post Avro message to Kafka - Topic: {}, Partition: {}, Offset: {}, Key: {}, Schema: {}",
+                    metadata.topic(), metadata.partition(), metadata.offset(), key, event.getSchema().getName());
         } catch (InterruptedException | ExecutionException e) {
-            logger.error("Failed to send post message to Kafka: {}", e.getMessage());
-            throw new Exception("Failed to send post message to Kafka", e);
+            logger.error("Failed to send post Avro message to Kafka: {}", e.getMessage());
+            throw new Exception("Failed to send post Avro message to Kafka", e);
         }
     }
 

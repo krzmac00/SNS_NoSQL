@@ -1,0 +1,131 @@
+{
+  "type": "record",
+  "name": "PostCreated",
+  "namespace": "org.example.kafka.events",
+  "doc": "Event published when a new post is created in the SNS system",
+  "fields": [
+    {
+      "name": "messageId",
+      "type": "string",
+      "doc": "Unique identifier for this message (UUID format)"
+    },
+    {
+      "name": "timestamp",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Time when this event was created"
+    },
+    {
+      "name": "eventType",
+      "type": "string",
+      "default": "POST_CREATED",
+      "doc": "Type of event, always POST_CREATED for this schema"
+    },
+    {
+      "name": "post",
+      "type": {
+        "type": "record",
+        "name": "PostData",
+        "fields": [
+          {
+            "name": "id",
+            "type": "string",
+            "doc": "MongoDB ObjectId as hex string"
+          },
+          {
+            "name": "content",
+            "type": "string",
+            "doc": "Content of the post"
+          },
+          {
+            "name": "creator",
+            "type": {
+              "type": "record",
+              "name": "PostAccountSnapshot",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "string",
+                  "doc": "MongoDB ObjectId of the account"
+                },
+                {
+                  "name": "username",
+                  "type": "string",
+                  "doc": "Username of the account"
+                },
+                {
+                  "name": "email",
+                  "type": "string",
+                  "doc": "Email of the account"
+                }
+              ]
+            },
+            "doc": "Snapshot of the post creator's account"
+          },
+          {
+            "name": "board",
+            "type": {
+              "type": "record",
+              "name": "PostBoardSnapshot",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "string",
+                  "doc": "MongoDB ObjectId of the board"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "doc": "Name of the board"
+                },
+                {
+                  "name": "owner",
+                  "type": {
+                    "type": "record",
+                    "name": "PostBoardOwnerSnapshot",
+                    "fields": [
+                      {
+                        "name": "id",
+                        "type": "string",
+                        "doc": "MongoDB ObjectId of the account"
+                      },
+                      {
+                        "name": "username",
+                        "type": "string",
+                        "doc": "Username of the account"
+                      },
+                      {
+                        "name": "email",
+                        "type": "string",
+                        "doc": "Email of the account"
+                        }
+                    ]
+                  },
+                  "doc": "Snapshot of the board owner's account"
+                }
+              ]
+            },
+            "doc": "Snapshot of the board where post was created"
+          },
+          {
+            "name": "createdAt",
+            "type": {
+              "type": "long",
+              "logicalType": "timestamp-millis"
+            },
+            "doc": "When the post was created"
+          },
+          {
+            "name": "version",
+            "type": "int",
+            "default": 0,
+            "doc": "Optimistic locking version"
+          }
+        ]
+      },
+      "doc": "The post that was created"
+    }
+  ]
+}

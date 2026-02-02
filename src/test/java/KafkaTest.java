@@ -117,26 +117,66 @@ public class KafkaTest extends BaseMongoRepositoryTest {
         Thread.sleep(3000);
 
         long totalMessages = consumedMessageRepository.count();
-        assertEquals(2, totalMessages, "Should have consumed 2 messages (1 board + 1 post)");
+        assertEquals(2, totalMessages, "Should have consumed 2 Avro messages (1 board + 1 post)");
 
         long boardMessages = consumedMessageRepository.countByTopic("boards");
-        assertEquals(1, boardMessages, "Should have 1 board message");
+        assertEquals(1, boardMessages, "Should have 1 BoardCreated Avro message");
 
         long postMessages = consumedMessageRepository.countByTopic("posts");
-        assertEquals(1, postMessages, "Should have 1 post message");
+        assertEquals(1, postMessages, "Should have 1 PostCreated Avro message");
 
+        // Verify proper parsing of Board to JSON
+        Document boardMessageDoc = database.getCollection("consumer")
+                .find(new Document("topic", "boards"))
+                .first();
+        assertNotNull(boardMessageDoc);
+
+        String boardValueJson = boardMessageDoc.getString("value");
+        JsonNode boardJsonNode = objectMapper.readTree(boardValueJson);
+
+        // Verify Board schema fields
+        assertNotNull(boardJsonNode.get("messageId"), "messageId should be present");
+        assertNotNull(boardJsonNode.get("timestamp"), "timestamp should be present");
+        assertEquals("BOARD_CREATED", boardJsonNode.get("eventType").asText(), "eventType should be BOARD_CREATED");
+
+        JsonNode boardData = boardJsonNode.get("board");
+        assertNotNull(boardData, "board data should be present");
+        assertEquals("Test Board", boardData.get("name").asText(), "Board name should match");
+
+        JsonNode ownerSnapshot = boardData.get("owner");
+        assertNotNull(ownerSnapshot, "owner snapshot should be present");
+        assertEquals(user.getUsername(), ownerSnapshot.get("username").asText(), "Owner username should match");
+
+        // Verify proper parsing of Post to JSON
         Document postMessageDoc = database.getCollection("consumer")
                 .find(new Document("topic", "posts"))
                 .first();
         assertNotNull(postMessageDoc);
 
-        String valueJson = postMessageDoc.getString("value");
-        JsonNode jsonNode = objectMapper.readTree(valueJson);
-        JsonNode postNode = jsonNode.get("post");
-        JsonNode boardNode = postNode.get("board");
+        String postValueJson = postMessageDoc.getString("value");
+        JsonNode postJsonNode = objectMapper.readTree(postValueJson);
 
-        assertNotNull(boardNode.get("name"), "Board name should be present in post message");
-        assertEquals("Test Board", boardNode.get("name").asText(), "Board name should match");
+        // Verify Post schema fields
+        assertNotNull(postJsonNode.get("messageId"), "messageId should be present");
+        assertNotNull(postJsonNode.get("timestamp"), "timestamp should be present");
+        assertEquals("POST_CREATED", postJsonNode.get("eventType").asText(), "eventType should be POST_CREATED");
+
+        JsonNode postData = postJsonNode.get("post");
+        assertNotNull(postData, "post data should be present");
+        assertEquals("Test post content", postData.get("content").asText(), "Post content should match");
+
+        JsonNode creatorSnapshot = postData.get("creator");
+        assertNotNull(creatorSnapshot, "creator snapshot should be present");
+        assertEquals(user.getUsername(), creatorSnapshot.get("username").asText(), "Creator username should match");
+
+        JsonNode boardSnapshot = postData.get("board");
+        assertNotNull(boardSnapshot, "board snapshot should be present");
+        assertNotNull(boardSnapshot.get("name"), "Board name should be present in post message");
+        assertEquals("Test Board", boardSnapshot.get("name").asText(), "Board name should match");
+
+        JsonNode boardOwnerSnapshot = boardSnapshot.get("owner");
+        assertNotNull(boardOwnerSnapshot, "board owner snapshot should be present");
+        assertEquals(user.getUsername(), boardOwnerSnapshot.get("username").asText(), "Board owner username should match");
     }
 
     @Test
@@ -150,7 +190,7 @@ public class KafkaTest extends BaseMongoRepositoryTest {
         Thread.sleep(3000);
 
         long count1 = consumedMessageRepository.count();
-        assertEquals(1, count1, "Should have 1 message initially");
+        assertEquals(1, count1, "Should have 1 Avro message initially");
 
         stopConsumers();
 
@@ -161,7 +201,7 @@ public class KafkaTest extends BaseMongoRepositoryTest {
         Thread.sleep(3000);
 
         long count2 = consumedMessageRepository.count();
-        assertEquals(1, count2, "Should still have 1 message (no duplicates)");
+        assertEquals(1, count2, "Should still have 1 message (no duplicates due to messageId uniqueness)");
     }
 
     @Test
@@ -176,6 +216,6 @@ public class KafkaTest extends BaseMongoRepositoryTest {
         Thread.sleep(3000);
 
         long totalMessages = consumedMessageRepository.count();
-        assertEquals(5, totalMessages, "Should have consumed 5 board messages");
+        assertEquals(5, totalMessages, "Should have consumed 5 BoardCreated Avro messages");
     }
 }
