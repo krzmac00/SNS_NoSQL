@@ -26,8 +26,6 @@ public class KafkaProducerService implements AutoCloseable {
         this.producer = new KafkaProducer<>(config);
         this.boardsTopic = config.getProperty("topic.boards", "boards");
         this.postsTopic = config.getProperty("topic.posts", "posts");
-        logger.info("Kafka producer initialized with bootstrap servers: {}",
-                config.getProperty("bootstrap.servers"));
     }
 
     private Properties loadConfiguration() {
@@ -75,7 +73,7 @@ public class KafkaProducerService implements AutoCloseable {
         }
     }
 
-    public void sendPostCreated(Post post) throws Exception {
+    public void sendCreatedPost(Post post) throws Exception {
         PostMessage message = PostMessage.fromPost(post);
         String json = message.toJson();
         String key = post.getId().toHexString();
@@ -95,9 +93,7 @@ public class KafkaProducerService implements AutoCloseable {
     @Override
     public void close() {
         if (producer != null) {
-            logger.info("Closing Kafka producer...");
             producer.close();
-            logger.info("Kafka producer closed successfully");
         }
     }
 }

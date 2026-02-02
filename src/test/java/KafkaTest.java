@@ -1,8 +1,6 @@
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.bson.Document;
-import org.bson.types.ObjectId;
-import org.example.Entities.Account;
 import org.example.Entities.Board;
 import org.example.Entities.Post;
 import org.example.Entities.User;
@@ -27,7 +25,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class KafkaIntegrationTest extends BaseMongoRepositoryTest {
+public class KafkaTest extends BaseMongoRepositoryTest {
     private MongoAccountRepository accountRepository;
     private MongoBoardRepository boardRepository;
     private MongoPostRepository postRepository;

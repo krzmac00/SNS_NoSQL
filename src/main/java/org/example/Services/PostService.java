@@ -54,9 +54,8 @@ public class PostService implements IPostService {
             postRepository.create(post);
             logger.info("Created post with id: {}", post.getId());
 
-            // Send to Kafka after successful MongoDB insert
             try {
-                kafkaProducerService.sendPostCreated(post);
+                kafkaProducerService.sendCreatedPost(post);
             } catch (Exception e) {
                 logger.error("Failed to send Kafka message for post {}: {}",
                         post.getId(), e.getMessage());
