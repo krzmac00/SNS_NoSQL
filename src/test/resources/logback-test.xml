@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- Console appender with minimal output -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Silence specific loggers that are too verbose -->
+    <logger name="org.example.Config.SchemaInitializer" level="WARN"/>
+    <logger name="org.example.Config.MongoDBConnectionManager" level="WARN"/>
+    <logger name="org.example.Repositories" level="WARN"/>
+    <logger name="org.example.Services" level="WARN"/>
+    <logger name="org.example.Kafka" level="WARN"/>
+
+    <!-- Silence MongoDB driver logs -->
+    <logger name="org.mongodb.driver" level="WARN"/>
+    <logger name="com.mongodb" level="WARN"/>
+
+    <!-- Silence Kafka client logs -->
+    <logger name="org.apache.kafka" level="WARN"/>
+    <logger name="kafka" level="WARN"/>
+
+    <!-- Root logger set to WARN - only show warnings and errors during tests -->
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>
